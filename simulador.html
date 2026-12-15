@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué pasa si…? Simulador para el SOME · Traumatología HSP</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --neutral: #c2c2c2; --accent-bg: rgba(37,125,224,0.08);
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --tag-real: #006c10;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --series-1: #338ced; --neutral: #5a5a5a; --accent-bg: rgba(51,140,237,0.12); --tag-real: #53c556;
+    }
+  }
+  * { box-sizing: border-box; } body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--text-primary); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; padding: 24px; font-size: 13px; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 0 0 2px; } h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin: 14px 0 6px; }
+  .sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 10px; }
+  .banner { border: 1px solid var(--border); background: var(--surface-1); padding: 10px 14px; border-radius: 8px; margin: 12px 0 16px; }
+  .layout { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  .ctl { padding: 6px 8px; border-radius: 6px; margin: 0 -8px; }
+  .ctl.mod { background: var(--accent-bg); }
+  .ctl .top { display: flex; justify-content: space-between; gap: 8px; }
+  .ctl .v { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ctl .b { color: var(--text-secondary); font-size: 11.5px; }
+  .ctl input { width: 100%; margin: 4px 0 0; }
+  .q { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-size: 12px; border: 1px solid var(--border); background: var(--page); color: var(--text-primary); border-radius: 14px; padding: 5px 10px; cursor: pointer; text-align: left; }
+  button:hover { border-color: var(--series-1); }
+  button.on { background: var(--series-1); color: #fff; border-color: var(--series-1); }
+  button.pri { border-radius: 6px; background: var(--series-1); color: #fff; border-color: var(--series-1); }
+  select { font: inherit; padding: 3px 6px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .tile .lbl { font-size: 12px; color: var(--text-secondary); min-height: 30px; } .tile .val { font-size: 24px; font-weight: 600; margin: 2px 0; font-variant-numeric: tabular-nums; } .tile .det { font-size: 12px; color: var(--text-secondary); }
+  .d { font-weight: 600; } .d.up { color: var(--good); } .d.dn { color: var(--critical); } .d.eq { color: var(--text-secondary); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+  .full { grid-column: 1 / -1; }
+  .lectura { border-left: 3px solid var(--series-1); padding: 8px 12px; background: var(--surface-1); border-radius: 0 8px 8px 0; margin-bottom: 14px; line-height: 1.5; }
+  .tag { font-size: 10.5px; font-weight: 700; letter-spacing: .02em; } .tag.real { color: var(--tag-real); } .tag.sup { color: var(--text-secondary); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 6px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  svg text { font-family: inherit; } .card svg { display: block; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 10; }
+  .st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+  .st b { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  #estado { font-size: 12px; color: var(--text-secondary); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .nota { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 16px; }
+  .q button { width: 100%; font-size: 13px; padding: 8px 12px; border-radius: 8px; }
+  .lectura { font-size: 15px; }
+  details.palancas { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 10px; }
+  details.palancas > summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); }
+  details.mas { margin-top: 14px; }
+  details.mas > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); list-style: none; }
+  details.mas > summary::-webkit-details-marker { display: none; }
+  details.mas > summary::before { content: "▸ "; color: var(--text-secondary); }
+  details.mas[open] > summary::before { content: "▾ "; }
+  details.mas > .cuerpo { margin-top: 14px; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .side { position: static; max-height: none; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <h1>¿Qué pasa si…?</h1>
+  <p class="nota">Elige una pregunta y compara contra la <b>base</b> (los valores del informe). Mismo modelo y mismas semillas, así que la diferencia se debe solo a lo que cambiaste.</p>
+
+  <div class="layout">
+    <div class="card side">
+      <h2>Elige una pregunta</h2>
+      <div class="q" id="preguntas"></div>
+      <div class="row" style="margin-top:12px"><button id="reset">Volver a la base</button></div>
+      <details class="palancas"><summary>Ajustar los supuestos a mano</summary>
+        <div id="controles"></div>
+        <h3>Precisión</h3>
+        <div class="row"><select id="reps"><option value="10">Rápido · 10 réplicas</option><option value="30">Preciso · 30 réplicas</option></select></div>
+      </details>
+    </div>
+
+    <div>
+      <div class="lectura" id="lectura"></div>
+      <div class="grid">
+        <div class="card full">
+          <h2>Horas recuperadas por trimestre</h2>
+          <p class="sub">Gris = base · Negro = con tus cambios. <span id="estado">Simulando…</span></p>
+          <div id="cEsc"></div>
+        </div>
+      </div>
+      <details class="mas"><summary>Ver detalle: avisos, zonas, carga del gestor y escenarios guardados</summary><div class="cuerpo">
+      <div class="row" style="margin-bottom:10px"><b>Mirar el escenario</b> <select id="esc"></select></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="grid">
+        <div class="card">
+          <h2>% recuperado según la anticipación del aviso</h2>
+          <p class="sub" id="subAviso"></p>
+          <div class="legend"><span><i style="background:var(--neutral)"></i>Base</span><span><i style="background:var(--series-1)"></i>Con tus cambios</span></div>
+          <div id="cAviso"></div>
+        </div>
+        <div class="card">
+          <h2>¿Quién recibe las horas? Por zona de viaje</h2>
+          <p class="sub" id="subZona"></p>
+          <div class="legend"><span><i style="background:var(--neutral)"></i>Base</span><span><i style="background:var(--series-1)"></i>Con tus cambios</span></div>
+          <div id="cZona"></div>
+        </div>
+        <div class="card">
+          <h2>Carga del gestor (min/día)</h2>
+          <p class="sub">Medida de equilibrio: la propuesta no debería pasar de 15 min/día del gestor.</p>
+          <div class="legend"><span><i style="background:var(--neutral)"></i>Base</span><span><i style="background:var(--series-1)"></i>Con tus cambios</span><span><i style="height:0;border-top:2px dashed var(--critical);width:14px;border-radius:0;vertical-align:3px"></i>Límite 15 min/día</span></div>
+          <div id="cGestor"></div>
+        </div>
+        <div class="card full">
+          <div class="row" style="justify-content:space-between"><h2>Escenarios guardados</h2>
+            <div class="row"><input id="nombre" placeholder="Nombre del escenario" style="font:inherit;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);width:220px">
+              <button class="pri" id="guardar">Guardar el actual</button><button id="exportar">Exportar CSV</button><button id="borrar">Borrar todos</button></div></div>
+          <p class="sub">Para armar la tabla de sensibilidad del informe. Se guardan en este navegador.</p>
+          <div id="tGuardados"></div>
+        </div>
+      </div>
+      </div></details>
+    </div>
+  </div>
+</div></div>
+<div id="tip"></div>
+<script src="model.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 0) => (isNaN(x) ? "—" : x.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const pc = (x) => (isNaN(x) ? "—" : fmt(x * 100) + " %");
+
+// Palancas: cada una con su valor base (el del informe) y cómo se traduce a parámetros del modelo.
+const CTR = [
+  { g: "Volumen de horas", k: "lib", lbl: "Horas que liberan los pacientes por trimestre", min: 100, max: 500, step: 10, base: 201, f: (v) => v, tag: "REAL" },
+  { g: "Volumen de horas", k: "conv", lbl: "Inasistencias que la reconfirmación convierte en aviso (S3)", min: 0, max: 40, step: 5, base: 20, f: (v) => v + " %", tag: "SUP" },
+  { g: "Volumen de horas", k: "lista", lbl: "Pacientes en lista de espera", min: 1500, max: 6000, step: 100, base: 3407, f: (v) => fmt(v), tag: "REAL" },
+  { g: "Pacientes", k: "resp", lbl: "Responden el WhatsApp", min: 15, max: 70, step: 1, base: 45, f: (v) => v + " %", tag: "SUP" },
+  { g: "Pacientes", k: "acc", lbl: "Aceptan la hora (si alcanzan a llegar)", min: 15, max: 60, step: 1, base: 35, f: (v) => v + " %", tag: "SUP" },
+  { g: "Pacientes", k: "tel", lbl: "Teléfonos válidos", min: 60, max: 100, step: 1, base: 80, f: (v) => v + " %", tag: "REAL" },
+  { g: "Pacientes", k: "opt", lbl: "Inscritos \"disponible con poco aviso\" (× supuesto)", min: 0, max: 200, step: 10, base: 100, f: (v) => "× " + fmt(v / 100, 1), tag: "SUP" },
+  { g: "SOME y sistema", k: "cap", lbl: "Minutos diarios del gestor para llamar (S0)", min: 30, max: 180, step: 15, base: 60, f: (v) => v + " min", tag: "SUP" },
+  { g: "SOME y sistema", k: "finBot", lbl: "El sistema envía ofertas desde las 08:00 hasta las", min: 17, max: 22, step: 1, base: 20, f: (v) => v + ":00", tag: "SUP" },
+  { g: "SOME y sistema", k: "olas", lbl: "Olas de ofertas por hora liberada (cada 30 min)", min: 1, max: 5, step: 1, base: 3, f: (v) => v, tag: "SUP" },
+  { g: "SOME y sistema", k: "nmax", lbl: "Máximo de pacientes por ola (S2–S3)", min: 3, max: 20, step: 1, base: 10, f: (v) => v, tag: "SUP" },
+  { g: "SOME y sistema", k: "buffer", lbl: "Holgura mínima para llegar antes de la hora", min: 15, max: 90, step: 15, base: 45, f: (v) => v + " min", tag: "SUP" },
+];
+const BASE = Object.fromEntries(CTR.map((c) => [c.k, c.base]));
+let V = { ...BASE };
+
+const PREGUNTAS = [
+  { t: "…los pacientes responden la mitad?", v: { resp: 23 } },
+  { t: "…nadie se inscribe para avisos cortos?", v: { opt: 0 } },
+  { t: "…el sistema solo funciona hasta las 17:00?", v: { finBot: 17 } },
+  { t: "…el gestor tiene el doble de tiempo para llamar?", v: { cap: 120 } },
+  { t: "…la reconfirmación no convierte inasistencias?", v: { conv: 0 } },
+  { t: "…se liberan el doble de horas?", v: { lib: 400 } },
+  { t: "…se ofrece solo 1 ola?", v: { olas: 1 } },
+  { t: "Todo sale mal (pesimista)", v: { resp: 30, acc: 22, opt: 50, tel: 70, conv: 10 } },
+  { t: "Todo sale bien (optimista)", v: { resp: 60, acc: 45, opt: 150, tel: 90, conv: 30 } },
+];
+
+const textoPregunta = (p) => (p.t.startsWith("…") ? "¿Qué pasa si " + p.t.slice(1) : p.t);
+
+function construirP(v) {
+  const P = JSON.parse(JSON.stringify(PARAMS_BASE));
+  P.liberacionesPaciente = v.lib; P.conversionNSP = v.conv / 100; P.listaEspera = v.lista;
+  P.pRespMult = v.resp / 45; P.pAccMult = v.acc / 35;
+  P.telValido = v.tel / 100; P.telValidoConAPS = P.telValido + 0.6 * (1 - P.telValido); // APS corrige el 60 % de los inválidos
+  P.optInMult = v.opt / 100; P.capGestorMin = v.cap; P.ventanaMsg = [8, v.finBot];
+  P.maxOlas = v.olas; P.Nmax = v.nmax; P.bufferMin = v.buffer;
+  return P;
+}
+
+// ---------- Controles ----------
+function pintarControles() {
+  let html = "", g = "";
+  for (const c of CTR) {
+    if (c.g !== g) { g = c.g; html += `<h3>${g}</h3>`; }
+    html += `<div class="ctl" id="w_${c.k}"><div class="top"><label for="i_${c.k}">${c.lbl} <span class="tag ${c.tag === "REAL" ? "real" : "sup"}">${c.tag}</span></label><span class="v" id="v_${c.k}"></span></div>
+      <input type="range" id="i_${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><div class="b">Base: ${c.f(c.base)}</div></div>`;
+  }
+  $("controles").innerHTML = html;
+  for (const c of CTR) $("i_" + c.k).addEventListener("input", (e) => { V[c.k] = +e.target.value; sincronizar(); programar(); });
+  $("preguntas").innerHTML = PREGUNTAS.map((p, i) => `<button data-i="${i}">${textoPregunta(p)}</button>`).join("");
+  $("preguntas").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { V = { ...BASE, ...PREGUNTAS[+b.dataset.i].v }; sincronizar(); programar(); }));
+}
+function sincronizar() {
+  for (const c of CTR) { $("i_" + c.k).value = V[c.k]; $("v_" + c.k).textContent = c.f(V[c.k]); $("w_" + c.k).classList.toggle("mod", V[c.k] !== c.base); }
+  $("preguntas").querySelectorAll("button").forEach((b) => { const p = PREGUNTAS[+b.dataset.i]; b.classList.toggle("on", JSON.stringify({ ...BASE, ...p.v }) === JSON.stringify(V)); });
+}
+const cambios = () => CTR.filter((c) => V[c.k] !== c.base).map((c) => `${c.lbl.replace(/ \(.*\)/, "")}: ${c.f(c.base)} → ${c.f(V[c.k])}`);
+
+// ---------- Simulación ----------
+let resBase = null, resBaseReps = 0, resWI = null, timer = null;
+function correr(v, reps) { const P = construirP(v); P.replicas = reps; return correrExperimento(P, ESCENARIOS, reps); }
+function programar() { clearTimeout(timer); $("estado").textContent = "Simulando…"; timer = setTimeout(recalcular, 250); }
+function recalcular() {
+  const reps = +$("reps").value, t0 = performance.now();
+  if (!resBase || resBaseReps !== reps) { resBase = correr(BASE, reps); resBaseReps = reps; }
+  resWI = cambios().length ? correr(V, reps) : resBase;
+  $("estado").textContent = `${reps} réplicas · ${fmt((performance.now() - t0) / 1000, 1)} s`;
+  pintarResultados();
+}
+
+// ---------- Gráficos ----------
+const tip = $("tip");
+function tipOn(e, html) { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 10 + "px"; }
+function tipOff() { tip.style.display = "none"; }
+function niceStep(max, n = 5) { const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw); }
+
+// Barras agrupadas: base (gris) y con cambios (negro), etiqueta directa sobre la barra negra.
+function barras(el, cats, base, wi, opt = {}) {
+  const W = el.clientWidth || 520, H = 230, m = { t: 22, r: 10, b: 38, l: 44 };
+  const max = opt.max || Math.max(...base.map((x) => x.v + (x.ic || 0)), ...wi.map((x) => x.v + (x.ic || 0)), opt.ref || 0) * 1.12 || 1;
+  const st = niceStep(max), top = Math.ceil(max / st) * st;
+  const y = (v) => m.t + (H - m.t - m.b) * (1 - v / top);
+  const gw = (W - m.l - m.r) / cats.length, bw = Math.min(34, gw * 0.32);
+  let s = `<svg width="${W}" height="${H}" role="img">`;
+  for (let v = 0; v <= top + 1e-9; v += st) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${opt.pct ? fmt(v * 100) + " %" : fmt(v)}</text>`;
+  if (opt.ref) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(opt.ref)}" y2="${y(opt.ref)}" stroke="var(--critical)" stroke-dasharray="4 3"/>`;
+  cats.forEach((c, i) => {
+    const cx = m.l + gw * i + gw / 2;
+    [[base[i], cx - bw - 1, "var(--neutral)", "Base"], [wi[i], cx + 1, "var(--series-1)", "Con tus cambios"]].forEach(([d, x, col, nm], j) => {
+      if (isNaN(d.v)) return;
+      const yy = y(d.v), h = y(0) - yy;
+      const tt = `<b>${c}</b><br>${nm}: ${opt.pct ? pc(d.v) : fmt(d.v, opt.dec || 0)}${d.ic ? " ± " + (opt.pct ? fmt(d.ic * 100) + " pts" : fmt(d.ic, opt.dec || 0)) : ""}${d.extra ? "<br>" + d.extra : ""}`;
+      s += `<rect x="${x}" y="${yy}" width="${bw}" height="${Math.max(0, h)}" rx="2" fill="${col}" data-tt="${encodeURIComponent(tt)}"/>`;
+      if (d.ic) s += `<line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${y(d.v + d.ic)}" y2="${y(Math.max(0, d.v - d.ic))}" stroke="var(--text-primary)" stroke-opacity=".55"/>`;
+      if (j === 1) s += `<text x="${x + bw / 2}" y="${y(d.v + (d.ic || 0)) - 5}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-primary)">${opt.pct ? fmt(d.v * 100) : fmt(d.v, opt.dec || 0)}</text>`;
+    });
+    s += `<text x="${cx}" y="${H - m.b + 15}" text-anchor="middle" font-size="11.5" fill="var(--text-primary)">${c}</text>`;
+    if (opt.sub) s += `<text x="${cx}" y="${H - m.b + 29}" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">${opt.sub[i]}</text>`;
+  });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/></svg>`;
+  el.innerHTML = s;
+  el.querySelectorAll("rect[data-tt]").forEach((r) => { r.addEventListener("mousemove", (e) => tipOn(e, decodeURIComponent(r.dataset.tt))); r.addEventListener("mouseleave", tipOff); });
+}
+
+// ---------- Resultados ----------
+function delta(a, b, mejorSiSube, dec = 0, suf = "") {
+  const d = b - a, umbral = Math.abs(a) * 0.02 + (dec ? 0.05 : 0.5);
+  if (isNaN(d) || Math.abs(d) < umbral) return `<span class="d eq">= base</span>`;
+  const bueno = (d > 0) === mejorSiSube;
+  return `<span class="d ${bueno ? "up" : "dn"}">${d > 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(d), dec)}${suf}</span> vs base`;
+}
+function pintarResultados() {
+  const id = $("esc").value, A = resBase.agregados, B = resWI.agregados, a = A[id], b = B[id];
+  const nombres = Object.fromEntries(ESCENARIOS.map((e) => [e.id, e.nombre]));
+  const limite = b.gestorMinDia.media <= 15 || id === "S0";
+  const estadoG = id === "S0" ? "" : `<span class="st" style="color:${limite ? "var(--good)" : "var(--critical)"}"><b style="background:currentColor"></b>${limite ? "Bajo el límite de 15" : "Sobre el límite de 15"}</span>`;
+  const tiles = [
+    ["Horas recuperadas por trimestre", fmt(b.recuperadas.media), delta(a.recuperadas.media, b.recuperadas.media, true)],
+    ["% de horas liberadas que se recuperan", pc(b.pct.media), delta(a.pct.media * 100, b.pct.media * 100, true, 0, " pts")],
+    ["Minutos/día del gestor", fmt(b.gestorMinDia.media, 1), delta(a.gestorMinDia.media, b.gestorMinDia.media, false, 1) + "<br>" + estadoG],
+    [id === "S0" ? "Llamadas por hora recuperada" : "Mensajes por hora recuperada", fmt(b.contactosPorRecuperada.media, 1), delta(a.contactosPorRecuperada.media, b.contactosPorRecuperada.media, false, 1)],
+    ["Mediana liberación → reasignación", fmt(b.ttfMedianaH.media, 1) + " h", delta(a.ttfMedianaH.media, b.ttfMedianaH.media, false, 1, " h")],
+  ];
+  $("tiles").innerHTML = tiles.map(([l, v, d]) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div><div class="det">${d}</div></div>`).join("");
+
+  // Lectura en lenguaje simple
+  const ch = cambios(), s0 = B.S0.recuperadas.media, s3 = B.S3.recuperadas.media, s0b = A.S0.recuperadas.media, s3b = A.S3.recuperadas.media;
+  let txt = ch.length ? `<b>Cambiaste:</b> ${ch.join(" · ")}.<br>` : "<b>Estás viendo la base</b> (valores del informe). Elige una pregunta a la izquierda.<br>";
+  txt += `Con estos supuestos, <b>${nombres[id]}</b> recupera <b>${fmt(b.recuperadas.media)} horas por trimestre</b> (base ${fmt(a.recuperadas.media)}). `;
+  txt += `La propuesta completa (S3) recupera <b>${fmt(s3 / Math.max(1, s0), 1)} veces</b> lo del proceso actual (base: ${fmt(s3b / Math.max(1, s0b), 1)} veces). `;
+  const gS3 = B.S3.gestorMinDia.media;
+  txt += gS3 > 15 ? `<span style="color:var(--critical)">⚠ S3 pide ${fmt(gS3, 1)} min/día al gestor, sobre el límite de 15: conviene automatizar el registro de cierres.</span>` : `S3 usa ${fmt(gS3, 1)} min/día del gestor, dentro del límite.`;
+  const z4 = (r) => { const t = r.agregados.S3.zonas, n = t.Z1 + t.Z2 + t.Z3 + t.Z4; return n ? t.Z4 / n : 0; };
+  txt += ` Pacientes a más de 90 min reciben el ${pc(z4(resWI))} de las horas recuperadas en S3.`;
+  $("lectura").innerHTML = txt;
+
+  // Gráficos
+  const ids = ESCENARIOS.map((e) => e.id), lbl = { S0: "S0 Actual", S1: "S1 Avisos", S2: "S2 Cercanía", S3: "S3 Completa" };
+  barras($("cEsc"), ids.map((i) => lbl[i]), ids.map((i) => ({ v: A[i].recuperadas.media, ic: A[i].recuperadas.ic, extra: `de ${fmt(A[i].liberadas.media)} liberadas` })), ids.map((i) => ({ v: B[i].recuperadas.media, ic: B[i].recuperadas.ic, extra: `de ${fmt(B[i].liberadas.media)} liberadas` })));
+  $("subAviso").textContent = `${nombres[id]}. Los avisos de menos de 24 h son los más difíciles de llenar.`;
+  const bk = [["pct_lt24", "< 24 h"], ["pct_24_72", "24–72 h"], ["pct_gt72", "> 72 h"]];
+  barras($("cAviso"), bk.map((x) => x[1]), bk.map(([k]) => ({ v: a[k].media, ic: a[k].ic })), bk.map(([k]) => ({ v: b[k].media, ic: b[k].ic })), { pct: true, max: 1 });
+  const zs = ["Z1", "Z2", "Z3", "Z4"], zl = { Z1: "Z1 < 20 min", Z2: "Z2 20–40", Z3: "Z3 40–90", Z4: "Z4 > 90" };
+  const lista = resWI.zonasLista, nl = zs.reduce((s, z) => s + lista[z], 0);
+  $("subZona").textContent = `${nombres[id]}. Horas recuperadas por trimestre según el tiempo de viaje del paciente al hospital. Bajo cada zona, su peso en la lista de espera.`;
+  barras($("cZona"), zs.map((z) => zl[z]), zs.map((z) => ({ v: a.zonas[z] / a.n })), zs.map((z) => ({ v: b.zonas[z] / b.n })), { sub: zs.map((z) => `${pc(lista[z] / nl)} de la lista`), dec: 0 });
+  barras($("cGestor"), ids.map((i) => lbl[i]), ids.map((i) => ({ v: A[i].gestorMinDia.media })), ids.map((i) => ({ v: B[i].gestorMinDia.media })), { ref: 15, refLbl: "Límite 15 min/día", dec: 1 });
+}
+
+// ---------- Escenarios guardados ----------
+const KEY = "hsp_que_pasa_si";
+const leer = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+function pintarGuardados() {
+  const L = leer();
+  if (!L.length) { $("tGuardados").innerHTML = `<p class="sub">Aún no hay escenarios guardados.</p>`; return; }
+  $("tGuardados").innerHTML = `<table><tr><th>Escenario</th><th>Cambios respecto a la base</th><th class="n">S0</th><th class="n">S1</th><th class="n">S2</th><th class="n">S3</th><th class="n">S3 %</th><th class="n">S3 min/día gestor</th><th class="n">S3 ÷ S0</th></tr>` +
+    L.map((x) => `<tr><td><b>${x.nombre}</b><br><span class="sub">${x.reps} réplicas</span></td><td>${x.cambios || "—"}</td><td class="n">${fmt(x.S0)}</td><td class="n">${fmt(x.S1)}</td><td class="n">${fmt(x.S2)}</td><td class="n"><b>${fmt(x.S3)}</b></td><td class="n">${pc(x.S3pct)}</td><td class="n">${fmt(x.S3gestor, 1)}</td><td class="n">${fmt(x.S3 / Math.max(1, x.S0), 1)}</td></tr>`).join("") + "</table>";
+}
+$("guardar").addEventListener("click", () => {
+  if (!resWI) return;
+  const B = resWI.agregados, L = leer(), act = PREGUNTAS.find((p) => JSON.stringify({ ...BASE, ...p.v }) === JSON.stringify(V));
+  const nombre = $("nombre").value.trim() || (act ? textoPregunta(act) : cambios().length ? `Escenario ${L.length + 1}` : "Base");
+  L.push({ nombre, cambios: cambios().join("; "), reps: +$("reps").value, S0: B.S0.recuperadas.media, S1: B.S1.recuperadas.media, S2: B.S2.recuperadas.media, S3: B.S3.recuperadas.media, S3pct: B.S3.pct.media, S3gestor: B.S3.gestorMinDia.media });
+  try { localStorage.setItem(KEY, JSON.stringify(L)); } catch {} $("nombre").value = ""; pintarGuardados();
+});
+// Borrar en dos clics (confirm() no está disponible en la versión publicada)
+$("borrar").addEventListener("click", (e) => {
+  const b = e.currentTarget;
+  if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.textContent = "¿Seguro? Clic otra vez"; setTimeout(() => { b.dataset.arm = ""; b.textContent = "Borrar todos"; }, 3000); return; }
+  try { localStorage.removeItem(KEY); } catch {} b.dataset.arm = ""; b.textContent = "Borrar todos"; pintarGuardados();
+});
+$("exportar").addEventListener("click", async () => {
+  const L = leer(); if (!L.length) return;
+  const n = (x, d = 1) => fmt(x, d).replace(/\./g, "");
+  const csv = "escenario;cambios;replicas;S0_horas;S1_horas;S2_horas;S3_horas;S3_pct;S3_min_dia_gestor;S3_sobre_S0\n" +
+    L.map((x) => [x.nombre, x.cambios, x.reps, n(x.S0), n(x.S1), n(x.S2), n(x.S3), n(x.S3pct * 100), n(x.S3gestor), n(x.S3 / Math.max(1, x.S0))].map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+  try {
+    const r = await fetch("/save?name=escenarios_que_pasa_si.csv&bom=1", { method: "POST", body: csv });
+    if (!r.ok) throw 0; $("estado").textContent = "Guardado en output/escenarios_que_pasa_si.csv";
+  } catch {
+    try { await navigator.clipboard.writeText(csv); $("estado").textContent = "CSV copiado: pégalo en Excel"; }
+    catch { $("estado").textContent = "No se pudo copiar el CSV"; }
+  }
+});
+
+// ---------- Inicio ----------
+$("esc").innerHTML = ESCENARIOS.map((e) => `<option value="${e.id}" ${e.id === "S3" ? "selected" : ""}>${e.nombre}</option>`).join("");
+$("esc").addEventListener("change", () => resWI && pintarResultados());
+$("reps").addEventListener("change", programar);
+$("reset").addEventListener("click", () => { V = { ...BASE }; sincronizar(); programar(); });
+window.addEventListener("resize", () => resWI && pintarResultados());
+pintarControles(); sincronizar(); pintarGuardados(); programar();
+</script>
+</body>
+</html>

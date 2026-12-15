@@ -1,0 +1,88 @@
+/* Tema común: crema, blanco, tinta y carbón; verde solo para lo que resulta bien. Manrope.
+   Se carga después del <style> de cada página y sobrescribe colores, tipografía y movimiento. Siempre claro. */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+html { color-scheme: light !important; background: #f7f6f1; }
+
+:root .viz-root.viz-root {
+  color-scheme: light;
+  --page: #f7f6f1; --surface-1: #fffefb; --tint: #f1efe8;
+  --text-primary: #161617; --text-secondary: #65635c;
+  --grid: #e9e6dd; --axis: #bdb9ad; --border: #e3e0d7; --neutral: #b5b1a5;
+  --series-1: #1f1f22; --series-2: #1f8455; --series-3: #85b79c; --series-4: #c98a1b;
+  --seq-100: #e2f3ea; --seq-300: #9bd3b5; --seq-500: #2f8a5e; --seq-700: #14583a;
+  --ref: #a83a2c; --critical: #a83a2c; --warning: #c98a1b; --good: #1f8455; --good-text: #1a7049;
+  --t-alto: #b8473a; --t-medio: #d39a2c; --t-bajo: #3a9d6c; --div-neg: #2f8a5e; --div-pos: #b8473a;
+  --accent-bg: #e9e6dd; --tag-real: #1a7049; --tag-sup: #65635c; --res: #1f8455;
+  --z1: #161617; --z2: #55534c; --z3: #8b887d; --z4: #b9b5a9;
+  --negro: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.38) 50%, transparent 58%), radial-gradient(54px 60px at 5% 45%, #6d6d70, transparent), linear-gradient(180deg, #202022, #101011);
+  font-family: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14.5px; font-weight: 500;
+  background: radial-gradient(900px 620px at 8% 220px, #ffffff, transparent), var(--page); color: var(--text-primary);
+}
+
+.viz-root h1, .viz-root h2, .viz-root h3 { font-family: inherit; font-weight: 500; letter-spacing: -.04em; }
+.viz-root h1 { font-size: clamp(30px, 3.9vw, 48px); line-height: 1.06; letter-spacing: -.058em; margin: 0 0 14px; text-wrap: balance; max-width: 20em; }
+.viz-root h2 { font-size: 20px; line-height: 1.2; margin-bottom: 6px; }
+.viz-root h2.n8n-tit { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.05em; margin: 56px 0 10px; }
+.viz-root h3 { letter-spacing: -.025em; text-transform: none; font-size: 14.5px; color: var(--text-primary); }
+.viz-root .sub { font-size: 14px; line-height: 1.5; }
+.viz-root .msg { font-size: clamp(16.5px, 1.6vw, 19px); line-height: 1.55; color: var(--text-secondary); max-width: 46em; margin-bottom: 10px; } .viz-root .msg b { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+.viz-root .nota { font-size: 13.5px; line-height: 1.55; max-width: 95ch; }
+.viz-root .wrap { max-width: 1240px; padding-top: 14px; }
+.viz-root a { color: var(--text-primary); text-underline-offset: 3px; }
+
+.viz-root .card, .viz-root .tile, .viz-root .col, .viz-root .flujo { background: var(--surface-1); border: 1px solid var(--border); border-radius: 24px; box-shadow: 0 1px 2px rgba(22, 22, 23, .03); transition: box-shadow .25s, transform .25s; }
+.viz-root .card { padding: 24px; } .viz-root .tile { padding: 18px 20px; } .viz-root .flujo { padding: 20px; } .viz-root .flujo.listo { border-color: var(--border); }
+.viz-root .tile:hover, .viz-root .flujo:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -18px rgba(22, 22, 23, .18); }
+.viz-root .tile .lbl { font-size: 13.5px; } .viz-root .tile .det { font-size: 13px; }
+.viz-root .tile .val, .viz-root .kpi .v, .viz-root .res { font-weight: 500; letter-spacing: -.055em; } .viz-root .tile .val { font-size: 34px; line-height: 1.15; }
+.viz-root .banner { background: var(--tint); border: 0; border-radius: 18px; padding: 14px 18px; font-size: 13.5px; line-height: 1.5; }
+.viz-root .lectura { background: #e2f3ea; border: 0; border-radius: 20px; padding: 16px 20px; font-size: 15.5px; }
+.viz-root .flujo .parte { text-transform: none; letter-spacing: 0; font-size: 13px; } .viz-root .flujo h3 { font-size: 18.5px; }
+.viz-root .estado.listo { background: #e2f3ea; color: #1a7049; }
+.viz-root .idea { border-radius: 16px; } .viz-root .idea span { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.viz-root .legend i { border-radius: 50%; } .viz-root .legend i.ln { border-radius: 2px; }
+
+/* Panel oscuro: una pieza por página */
+.viz-root .card:has(> .flow), .viz-root .oscuro { --surface-1: #1c1c1e; --text-primary: #ffffff; --text-secondary: #bebdb8; --border: rgba(255, 255, 255, .16); --page: rgba(255, 255, 255, .06); --series-1: #8b887d; --series-2: #4cc38a; color: #fff; border: 0; border-radius: 32px; padding: 30px; background: radial-gradient(700px 420px at 78% 20%, #343437, transparent), linear-gradient(120deg, #141416, #242426); }
+.viz-root .card:has(> .flow) h2 { font-size: 26px; margin-bottom: 18px; } .viz-root .flow .box { overflow-wrap: anywhere; border-radius: 18px; padding: 14px 16px; color: #d3d2cd; line-height: 1.45; } .viz-root .flow .box b { color: #fff; font-weight: 600; }
+
+.viz-root button, .viz-root select, .viz-root input { font-family: inherit; }
+.viz-root button { border-radius: 999px; font-weight: 500; transition: background-color .2s, border-color .2s, transform .12s; } .viz-root button:hover { border-color: var(--text-primary); } .viz-root button:active { transform: scale(.98); }
+.viz-root button.primary, .viz-root button.pri, .viz-root a.manual { background: var(--negro); border: 1px solid #101011; color: #fff !important; font-weight: 600; }
+.viz-root button.on { background: #161617; border-color: #161617; color: #fff; }
+.viz-root button:focus-visible, .viz-root a:focus-visible, .viz-root select:focus-visible, .viz-root input:focus-visible, .viz-root summary:focus-visible { outline: 2px solid var(--res); outline-offset: 2px; }
+.viz-root .q button { border-radius: 16px; background: var(--tint); border-color: transparent; padding: 11px 15px; font-size: 14px; } .viz-root .q button:hover { background: var(--accent-bg); } .viz-root .q button.on { background: #161617; }
+.viz-root select { border-radius: 12px; } .viz-root input[type=range] { accent-color: #161617; }
+.viz-root a.manual { background: linear-gradient(110deg, transparent 45%, rgba(255,255,255,.22) 50%, transparent 55%), radial-gradient(260px 160px at 0% 40%, #55555a, transparent), linear-gradient(180deg, #202022, #101011); border-radius: 24px; padding: 22px 26px; } .viz-root a.manual b { font-size: 21px; font-weight: 500; letter-spacing: -.035em; } .viz-root a.manual span { color: #d3d2cd; }
+.viz-root table th { font-weight: 600; }
+
+.viz-root details.mas > summary { background: #fffefb; border: 1px solid var(--border); border-radius: 20px; padding: 16px 22px; font-size: 15.5px; font-weight: 500; } .viz-root details.mas > summary:hover { border-color: var(--text-primary); }
+.viz-root details.mas > summary::before { content: "+ "; color: var(--res); font-weight: 700; } .viz-root details.mas[open] > summary::before { content: "− "; }
+
+@media (min-width: 900px) { .viz-root .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-root .grid .card svg { max-width: none; } }
+.viz-root #side h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.05em; } .viz-root #side .card { padding: 18px; } .viz-root .cob { border-radius: 16px; }
+
+@media (min-width: 1000px) { .viz-root .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 2.3fr auto 1fr; gap: 12px; } .viz-root .flow .box, .viz-root .flow .ramas { min-width: 0; } .viz-root .flow .ramas { grid-template-columns: 1fr 1fr; } }
+
+/* Mapa en tonos neutros, para que manden los datos */
+.leaflet-tile-pane img.leaflet-tile { filter: grayscale(1) sepia(.14) brightness(1.05) contrast(.9); }
+.viz-root .hicon { background: #161617; }
+
+/* Brillos y movimiento de botones y pestañas internas */
+.viz-root button.primary, .viz-root button.pri, .viz-root a.manual { background-size: 260% 100%, auto, auto !important; background-repeat: no-repeat !important; }
+.viz-root button.primary:not(:disabled):hover, .viz-root button.pri:not(:disabled):hover, .viz-root a.manual:hover, .viz-root a.manual:focus-visible { animation: barrido .95s cubic-bezier(.3, .1, .3, 1); }
+.viz-root a.manual { transition: transform .25s, box-shadow .25s; } .viz-root a.manual:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -18px rgba(22, 22, 23, .6); }
+@keyframes barrido { from { background-position: 100% 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 0 0; } }
+.viz-root .vista.on, .viz-root details.mas[open] > .cuerpo { animation: subir .42s cubic-bezier(.2, .8, .2, 1) both; }
+.viz-root .tabs button { transition: background-color .3s, color .3s, transform .12s; }
+
+@keyframes subir { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes crecerY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes crecerX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.viz-root h1, .viz-root .msg { animation: subir .5s cubic-bezier(.2, .8, .2, 1) both; }
+.viz-root svg path[data-tip], .viz-root svg rect[data-tt] { transform-box: fill-box; transform-origin: 50% 100%; animation: crecerY .8s cubic-bezier(.2, .8, .2, 1) both .1s; }
+.viz-root #cLlamadas svg path[data-tip] { transform-origin: 0 50%; animation-name: crecerX; }
+.viz-root svg text { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
+@media (max-width: 700px) { :root .viz-root.viz-root { padding: 16px; } .viz-root .wrap { padding-top: 4px; } .viz-root .grid { grid-template-columns: minmax(0, 1fr); } .viz-root .card { padding: 18px; overflow-x: auto; } .viz-root .flow, .viz-root .ramas { display: grid; grid-template-columns: minmax(0, 1fr); } .viz-root .flow .arrow { transform: rotate(90deg); } .viz-root .msg b { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { .viz-root *, .viz-root *::before { animation: none !important; transition: none !important; } }
+@media print { html, body, :root .viz-root.viz-root { background: #fff !important; } .viz-root * { animation: none !important; } }

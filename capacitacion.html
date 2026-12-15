@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de capacitación n8n · HoraÚtil</title>
+<style>
+  * { box-sizing: border-box; } body { margin: 0; }
+  .viz-root { min-height: 100vh; padding: 24px; line-height: 1.55; }
+  .viz-root .wrap { max-width: 900px; margin: 0 auto; }
+  .viz-root.viz-root { font-size: 15.5px; }
+  .viz-root section { margin-top: 44px; }
+  .viz-root section > h2 { font-size: 25px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+  .viz-root.viz-root h3 { font-size: 18px; margin: 26px 0 6px; line-height: 1.3; }
+  p { margin: 0 0 12px; max-width: 72ch; } ol, ul { margin: 0 0 14px; padding-left: 22px; } li { margin: 6px 0; max-width: 72ch; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--grid); } th { color: var(--text-secondary); }
+  .tab { overflow-x: auto; }
+  nav.indice ol { columns: 2; column-gap: 36px; padding: 16px 20px 16px 40px; background: var(--tint); border-radius: 12px; } nav.indice li { break-inside: avoid; }
+  kbd, .b { font-family: inherit; font-size: .94em; font-weight: 700; background: var(--accent-bg); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: .92em; background: var(--tint); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+  pre { font-family: Manrope, system-ui, sans-serif; white-space: pre-wrap; background: var(--tint); border-radius: 12px; padding: 14px 18px; margin: 8px 0 16px; font-size: 14.5px; }
+  .ojo { background: var(--tint); border-radius: 12px; padding: 14px 18px; margin: 14px 0; } .ojo p:last-child { margin: 0; }
+  figure { margin: 14px 0 18px; overflow-x: auto; } figure svg { display: block; width: 100%; min-width: 620px; height: auto; color: var(--text-primary); } figcaption { font-size: 13.5px; color: var(--text-secondary); margin-top: 6px; }
+  svg .nd { fill: var(--surface-1); stroke: #a5a196; stroke-width: 1.5; }
+  svg .pn { fill: var(--surface-1); stroke: var(--axis); } svg .bg { fill: var(--tint); } svg .nu { fill: var(--series-1); } .viz-root svg text.nt { fill: #fff; stroke: none; font-weight: 700; } .viz-root svg text.bt { fill: #fff; stroke: none; font-weight: 700; }
+  .ej { border-top: 2px solid var(--axis); padding-top: 18px; margin-top: 34px; } .viz-root.viz-root .ej h3 { margin-top: 0; font-size: 20px; }
+  a.arch { font-weight: 700; } ul.ch { list-style: none; padding-left: 2px; } ul.ch li { padding-left: 28px; position: relative; } ul.ch li::before { content: ""; position: absolute; left: 0; top: 4px; width: 15px; height: 15px; border: 1.5px solid var(--text-secondary); border-radius: 4px; }
+  .ficha td:first-child { width: 42%; font-weight: 600; } .ficha td { height: 44px; border: 1px solid var(--axis); }
+  @media (max-width: 640px) { .viz-root { padding: 16px; } nav.indice ol { columns: 1; } }
+  @page { size: A4; margin: 16mm 15mm; }
+  @media print {
+    .viz-root *, .viz-root { animation: none !important; } .viz-root { padding: 0; } .viz-root.viz-root { font-size: 11pt; --page: #fff; }
+    .viz-root section { margin-top: 26px; } .salto { break-before: page; margin-top: 0 !important; } .ej { break-inside: avoid-page; }
+    h1, h2, h3 { break-after: avoid; } figure, pre, tr, .ojo, li { break-inside: avoid; } figure svg { min-width: 0; } #pantalla figure svg { width: 84%; margin: 0 auto; } .ficha td { height: 62px; } table { font-size: 10pt; } pre { font-size: 10pt; }
+    .tab, figure { overflow: visible; } .viz-root a { color: inherit; text-decoration: none; }
+  }
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <h1>Automatiza tus tareas repetitivas con n8n</h1>
+  <p class="msg">Manual de capacitación para funcionarios del policlínico. Al terminar, cada persona habrá hecho su propio flujo.</p>
+  <p>No necesitas saber programar. Practicarás con datos inventados y sin enviar ningún correo, así que puedes equivocarte sin problema.</p>
+
+  <nav class="indice" aria-label="Contenido"><ol>
+    <li><a href="#que">Qué es n8n</a></li><li><a href="#tarea">Elige una buena tarea</a></li><li><a href="#pantalla">Conoce la pantalla</a></li><li><a href="#bloques">Los bloques que más usarás</a></li><li><a href="#p1">Práctica 1: tu primer flujo</a></li><li><a href="#p2">Práctica 2: cuatro ejemplos del hospital</a></li><li><a href="#real">Usa tu planilla y tu correo</a></li><li><a href="#datos">Cuida los datos</a></li><li><a href="#publicar">Pide la revisión y publica</a></li><li><a href="#fallas">Si algo no funciona</a></li><li><a href="#propio">Tu propio flujo</a></li><li><a href="#guia">Guía para quien capacita</a></li>
+  </ol></nav>
+
+  <section id="que">
+    <h2>1. Qué es n8n</h2>
+    <p>n8n es un programa que hace tareas de computador por ti. Tú dibujas los pasos con bloques y él los repite cada vez que corresponde. Ese dibujo se llama <b>flujo</b> (en inglés, <i>workflow</i>).</p>
+    <p>Casi todos los flujos responden tres preguntas:</p>
+    <ul><li><b>¿Cuándo empieza?</b> Cada lunes a las 8:00, o cuando alguien llena un formulario.</li><li><b>¿Qué revisa?</b> Una planilla, buscando los casos que cumplen una condición.</li><li><b>¿Qué hace?</b> Escribe un correo, avisa a alguien o anota un resultado.</li></ul>
+    <p>Se puede instalar en un servidor del hospital, y su versión comunitaria es gratis para uso interno. La pantalla está en inglés; este manual pone el nombre en inglés y explica qué significa.</p>
+  </section>
+
+  <section id="tarea" class="salto">
+    <h2>2. Elige una buena tarea</h2>
+    <p>Una tarea es buena candidata si puedes marcar todas estas frases:</p>
+    <ul class="ch"><li>La hago al menos una vez por semana.</li><li>Siempre sigo los mismos pasos.</li><li>Puedo explicar la regla con claridad, por ejemplo, "si faltan menos de 7 días, aviso a la jefatura".</li><li>La información ya está en una planilla, un correo o un formulario.</li><li>Si el flujo falla un día, puedo hacerla a mano.</li></ul>
+    <div class="tab"><table><thead><tr><th>Sí conviene</th><th>No conviene</th></tr></thead><tbody>
+      <tr><td>Enviar cada lunes el resumen de interconsultas sin hora</td><td>Decidir qué paciente tiene prioridad clínica</td></tr>
+      <tr><td>Escribir al CESFAM cuando no se ubica a una persona</td><td>Dar un diagnóstico o un resultado de examen</td></tr>
+      <tr><td>Avisar un bloqueo de agenda a quien corresponde</td><td>Una tarea que cambia cada vez o que ocurre una vez al año</td></tr>
+      <tr><td>Enviar solicitudes a Mantención, Informática o Insumos</td><td>Borrar o modificar fichas clínicas</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section id="pantalla" class="salto">
+    <h2>3. Conoce la pantalla</h2>
+    <p>Entra a n8n con la dirección y la cuenta que te entregue Informática. En el menú izquierdo elige <span class="b">Personal</span> y después <span class="b">Create workflow</span> (crear flujo). Verás un espacio en blanco donde se ponen los bloques.</p>
+    <figure><svg viewBox="0 0 860 372" role="img" aria-label="Esquema de la pantalla de n8n con seis partes numeradas">
+      <rect x="1" y="1" width="858" height="370" rx="12" class="bg"/><rect x="1" y="1" width="130" height="370" rx="12" class="pn"/><rect x="131" y="1" width="728" height="48" class="pn"/>
+      <g font-size="13" fill="currentColor"><text x="20" y="32" font-weight="700">n8n</text><text x="20" y="72">Personal</text><text x="152" y="30" font-weight="700">Mi primer flujo</text><text x="20" y="100">Credentials</text><text x="430" y="30">Editor</text><text x="490" y="30">Executions</text></g>
+      <rect x="738" y="10" width="78" height="30" rx="7" fill="#161617"/><text x="777" y="30" text-anchor="middle" font-size="13" class="bt">Publish</text>
+      <path d="M284,134 a8,8 0 0 0 -8,-8 H242 a38,38 0 0 0 0,76 H276 a8,8 0 0 0 8,-8 Z" class="nd"/><rect x="390" y="126" width="80" height="76" rx="8" class="nd"/><rect x="576" y="126" width="80" height="76" rx="8" class="nd"/>
+      <g stroke="#a5a196" stroke-width="2"><line x1="284" y1="164" x2="390" y2="164"/><line x1="470" y1="164" x2="576" y2="164"/><line x1="656" y1="164" x2="700" y2="164"/></g>
+      <rect x="700" y="152" width="24" height="24" rx="5" class="nd"/><text x="712" y="170" text-anchor="middle" font-size="17" fill="currentColor">+</text>
+      <g font-size="29" fill="#1f8455" text-anchor="middle"><text x="246" y="174">⏱</text><text x="430" y="174">▦</text><text x="616" y="174">✉</text></g>
+      <g font-size="12.5" font-weight="700" fill="currentColor" text-anchor="middle"><text x="246" y="221">Cuándo empieza</text><text x="430" y="221">Qué revisa</text><text x="616" y="221">Qué hace</text></g>
+      <rect x="400" y="310" width="158" height="36" rx="8" fill="#161617"/><text x="479" y="333" text-anchor="middle" font-size="13.5" class="bt">Execute workflow</text>
+      <g class="nu"><circle cx="268" cy="25" r="11"/><circle cx="430" cy="106" r="11"/><circle cx="742" cy="140" r="11"/><circle cx="578" cy="328" r="11"/><circle cx="578" cy="25" r="11"/><circle cx="838" cy="25" r="11"/></g>
+      <g font-size="13" text-anchor="middle"><text x="268" y="29.500" class="nt">1</text><text x="430" y="110.500" class="nt">2</text><text x="742" y="144.500" class="nt">3</text><text x="578" y="332.500" class="nt">4</text><text x="578" y="29.500" class="nt">5</text><text x="838" y="29.500" class="nt">6</text></g>
+    </svg><figcaption>Esquema simplificado. La pantalla real puede variar un poco según la versión.</figcaption></figure>
+    <ol><li><b>Nombre del flujo.</b> Haz clic para cambiarlo.</li><li><b>Bloques</b> (<i>nodes</i>). Cada uno hace una cosa y le pasa el resultado al siguiente.</li><li><b>Botón +.</b> Agrega el siguiente bloque.</li><li><b>Execute workflow.</b> Prueba el flujo completo ahora.</li><li><b>Executions.</b> Historial: muestra cada vez que el flujo funcionó o falló.</li><li><b>Publish.</b> Lo deja funcionando solo. No lo uses hasta pasar la revisión del paso 9.</li></ol>
+    <p>n8n guarda los cambios solo, mientras trabajas.</p>
+    <h3>Al abrir un bloque</h3>
+    <p>Haz doble clic en un bloque y verás tres partes. A la izquierda está lo que entra, al centro lo que configuras y a la derecha lo que sale.</p>
+    <figure><svg viewBox="0 0 860 216" role="img" aria-label="Un bloque abierto: entrada a la izquierda, configuración al centro y salida a la derecha">
+      <rect x="1" y="1" width="858" height="214" rx="12" class="bg"/><rect x="14" y="14" width="250" height="188" rx="8" class="pn"/><rect x="280" y="14" width="300" height="188" rx="8" class="pn"/><rect x="596" y="14" width="250" height="188" rx="8" class="pn"/>
+      <g font-size="13" fill="currentColor"><text x="30" y="40" font-weight="700">INPUT · lo que entra</text><text x="30" y="72">nombre: Equipo SOME</text><text x="30" y="96">dias: 2</text><text x="296" y="40" font-weight="700">Configuración</text><text x="296" y="76">mensaje</text><rect x="296" y="88" width="268" height="36" rx="6" class="bg"/><text x="306" y="111">Hola, {{ $json.nombre }}</text><text x="612" y="40" font-weight="700">OUTPUT · lo que sale</text><text x="612" y="72">mensaje: Hola, Equipo SOME</text></g>
+      <rect x="462" y="22" width="106" height="28" rx="7" fill="#161617"/><text x="515" y="41" text-anchor="middle" font-size="12.5" class="bt">Execute step</text>
+      <path d="M180,78 C250,150 250,150 300,110" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-dasharray="5 4"/><text x="186" y="160" font-size="12.5" fill="currentColor">arrastra el dato</text>
+    </svg></figure>
+    <p>Si arrastras un dato de la izquierda al centro, n8n escribe algo como <code>{{ $json.nombre }}</code>. Significa "pon aquí el nombre que viene del bloque anterior". Se llama <b>expresión</b> y no hace falta aprenderla de memoria. <span class="b">Execute step</span> prueba solo ese bloque.</p>
+  </section>
+
+  <section id="bloques" class="salto">
+    <h2>4. Los bloques que más usarás</h2>
+    <div class="tab"><table><thead><tr><th>Nombre en n8n</th><th>Para qué sirve</th><th>Ejemplo</th></tr></thead><tbody>
+      <tr><td><b>Trigger manually</b></td><td>Empieza cuando tú lo pides. Ideal para probar.</td><td>Revisar el flujo antes de publicarlo</td></tr>
+      <tr><td><b>Schedule Trigger</b></td><td>Empieza a una hora fija.</td><td>Cada lunes a las 8:00</td></tr>
+      <tr><td><b>n8n Form Trigger</b></td><td>Crea un formulario web y empieza cuando alguien lo envía.</td><td>Registrar un bloqueo de agenda</td></tr>
+      <tr><td><b>Google Sheets</b> o <b>Microsoft Excel 365</b></td><td>Lee o escribe en una planilla en línea.</td><td>Leer las interconsultas</td></tr>
+      <tr><td><b>Filter</b></td><td>Deja pasar solo las filas que cumplen una condición.</td><td>Más de 30 días sin hora</td></tr>
+      <tr><td><b>If</b></td><td>Separa en dos caminos: se cumple o no se cumple.</td><td>¿Faltan menos de 7 días?</td></tr>
+      <tr><td><b>Switch</b></td><td>Separa en varios caminos.</td><td>Mantención, Informática o Insumos</td></tr>
+      <tr><td><b>Edit Fields (Set)</b></td><td>Crea o cambia datos. Aquí se redacta el correo.</td><td>Asunto y mensaje</td></tr>
+      <tr><td><b>Anthropic</b> (Claude)</td><td>Una inteligencia artificial redacta un texto con los datos que le pasas. Siempre va con una plantilla de respaldo.</td><td>Redactar el correo al CESFAM</td></tr>
+      <tr><td><b>Send Email</b></td><td>Envía el correo.</td><td>Aviso al CESFAM</td></tr>
+    </tbody></table></div>
+    <div class="ojo"><p><b>Lo más importante:</b> cada fila pasa por separado. Si a un bloque de correo le llegan 3 filas, envía 3 correos. Revisa siempre cuántos elementos (<i>items</i>) entran antes de enviar.</p></div>
+  </section>
+
+  <section id="p1" class="salto">
+    <h2>5. Práctica 1: tu primer flujo</h2>
+    <p>Harás un aviso que solo se escribe cuando queda poco plazo. Toma unos 20 minutos.</p>
+    <ol>
+      <li>Crea un flujo nuevo y ponle de nombre <b>Mi primer flujo</b>.</li>
+      <li>Presiona <span class="b">Add first step</span> y elige <b>Trigger manually</b>.</li>
+      <li>Presiona <span class="b">+</span>, busca <b>Edit Fields</b> y agrégalo. Con <span class="b">Add Field</span> crea estos tres datos:
+        <div class="tab"><table><thead><tr><th>Name (nombre)</th><th>Tipo</th><th>Value (valor)</th></tr></thead><tbody><tr><td><code>nombre</code></td><td>String (texto)</td><td>Equipo SOME</td></tr><tr><td><code>tarea</code></td><td>String (texto)</td><td>enviar el informe mensual</td></tr><tr><td><code>dias</code></td><td>Number (número)</td><td>2</td></tr></tbody></table></div></li>
+      <li>Presiona <span class="b">Execute step</span>. A la derecha deben aparecer los tres datos.</li>
+      <li>Cierra el bloque y agrega un <b>If</b>. Arrastra <code>dias</code> al primer espacio, elige <b>Number › is less than or equal to</b> (menor o igual que) y escribe <b>3</b>.</li>
+      <li>En la salida <span class="b">true</span> (se cumple), agrega otro <b>Edit Fields</b>. Crea el dato <code>mensaje</code>, elige <span class="b">Expression</span> y escribe:
+        <pre>Hola, {{ $json.nombre }}. Quedan {{ $json.dias }} días para {{ $json.tarea }}.</pre></li>
+      <li>Cierra el bloque y presiona <span class="b">Execute workflow</span>. El resultado debe ser:
+        <pre>Hola, Equipo SOME. Quedan 2 días para enviar el informe mensual.</pre></li>
+      <li>Cambia <code>dias</code> a <b>10</b> y prueba otra vez. Ahora el flujo se va por <span class="b">false</span> (no se cumple) y no escribe nada.</li>
+    </ol>
+    <p><b>Lo lograste si</b> puedes explicar por qué con 2 días aparece el mensaje y con 10 no.</p>
+  </section>
+
+  <section id="p2" class="salto">
+    <h2>6. Práctica 2: cuatro ejemplos del hospital</h2>
+    <p>Estos flujos ya están armados. Impórtalos, pruébalos y cámbialos. Todos usan casos inventados y tienen el envío de correo apagado: se ve con línea punteada en los dibujos.</p>
+    <p>Los cuatro traen también un bloque de <b>Claude</b>, una inteligencia artificial que redacta el texto (✦ en los dibujos). Viene <b>apagado</b>, porque necesita una credencial que crea Informática. Apagado, el flujo funciona igual: el bloque siguiente usa la plantilla. Si Claude está encendido pero falla o deja fuera un dato importante, también se usa la plantilla. Para encenderlo, mira el paso 7.</p>
+    <h3>Cómo importar un ejemplo</h3>
+    <ol><li>En la web de HoraÚtil, abre el archivo del ejemplo y presiona <span class="b">Copiar</span>.</li><li>En n8n, crea un flujo nuevo, haz clic en el espacio en blanco y pega con <kbd>Ctrl</kbd> + <kbd>V</kbd>.</li></ol>
+    <p>Si te entregaron los archivos en una carpeta, abre el menú del flujo, arriba, y elige <span class="b">Import JSON</span>. En versiones anteriores se llama <span class="b">Import from File</span>.</p>
+
+    <div class="ej"><h3>Ejemplo 1. Resumen semanal de interconsultas</h3>
+      <p><b>Para:</b> Secretaría. <b>Aprendes:</b> a filtrar filas y juntarlas en un solo correo.</p>
+      <figure data-f="n8n/ejemplo_1_resumen_semanal.json"></figure>
+      <p>Presiona <span class="b">Execute workflow</span> y abre <b>Correo con resumen</b>. De 6 filas, quedan 3:</p>
+      <pre>Interconsultas con más de 30 días sin hora: 3
+
+- IC-101 (Rodilla / cadera): 45 días
+- IC-103 (Hombro / mano): 31 días
+- IC-104 (Columna): 78 días</pre>
+      <p><b>Con Claude encendido,</b> el correo parte con un resumen. En una prueba escribió:</p>
+      <pre>Hay 3 interconsultas con más de 30 días sin hora, una por cada subespecialidad: rodilla/cadera, hombro/mano y columna. La que lleva más días es la IC-104 de Columna, con 78 días.</pre>
+      <p><b>Ahora cámbialo:</b> haz que avise solo de las que llevan más de 60 días. Debe quedar 1.</p>
+      <p><a class="arch" href="n8n/ejemplo_1_resumen_semanal.json" download>Abrir ejemplo_1_resumen_semanal.json</a></p></div>
+
+    <div class="ej"><h3>Ejemplo 2. Solicitud de ubicación al CESFAM</h3>
+      <p><b>Para:</b> SOME. <b>Aprendes:</b> a escribir un correo distinto por cada fila.</p>
+      <figure data-f="n8n/ejemplo_2_ubicacion_cesfam.json"></figure>
+      <p>Hay 4 casos y uno ya está resuelto, así que se escriben 3 correos. Ábrelos en <b>Correo final</b>. El primero dice:</p>
+      <pre>Para: norte@cesfam.example
+Asunto: Traumatología · Solicitud de contacto · caso TMT-1040
+
+Estimado equipo de CESFAM Norte:
+No hemos podido contactar a la persona del caso TMT-1040, porque el número no existe. […]</pre>
+      <p>El correo lleva solo el número de caso. El CESFAM busca a la persona en el sistema, con su propia cuenta.</p>
+      <p><b>Con Claude encendido,</b> el correo queda más cordial. El bloque <b>Correo final</b> revisa que conserve el número de caso y el plazo exactos; si falta alguno, usa la plantilla.</p>
+      <p><b>Ahora cámbialo:</b> en <b>Casos sin contacto</b>, cambia el caso TMT-1054 de Resuelto a Pendiente. Deben salir 4 correos.</p>
+      <p><a class="arch" href="n8n/ejemplo_2_ubicacion_cesfam.json" download>Abrir ejemplo_2_ubicacion_cesfam.json</a></p></div>
+
+    <div class="ej"><h3>Ejemplo 3. Aviso de bloqueo de agenda</h3>
+      <p><b>Para:</b> quien administra agendas. <b>Aprendes:</b> a usar un formulario y separar lo urgente.</p>
+      <figure data-f="n8n/ejemplo_3_bloqueo_agenda.json"></figure>
+      <p>Presiona <span class="b">Execute workflow</span>. Se abre un formulario: llénalo y envíalo.</p>
+      <ul><li>Con una fecha en <b>3 días más</b>, el asunto es "URGENTE · Bloqueo de agenda en 3 días" y va a la jefatura.</li><li>Con una fecha en <b>20 días más</b>, es un aviso normal para el equipo de agenda.</li></ul>
+      <p>Abre <b>Armar el aviso final</b>. Además del correo, trae el aviso por WhatsApp para las personas citadas, sin nombres ni motivo del bloqueo. <code>{nombre}</code> se completa al enviar:</p>
+      <pre>Hola, {nombre}. Te avisamos que tu hora de Traumatología del viernes 18 de diciembre no se podrá realizar. Disculpa las molestias. Te contactaremos para darte una nueva hora. No necesitas responder este mensaje.
+Hospital San Pablo de Coquimbo</pre>
+      <p>Con Claude encendido, el aviso lo redacta la IA con las mismas reglas.</p>
+      <p><b>Ahora cámbialo:</b> haz que sea urgente con menos de 10 días. Prueba con una fecha en 8 días más.</p>
+      <p><a class="arch" href="n8n/ejemplo_3_bloqueo_agenda.json" download>Abrir ejemplo_3_bloqueo_agenda.json</a></p>
+      <p><a href="https://bbravo24.app.n8n.cloud/form/horautil-bloqueo" target="_blank" rel="noopener">Probar este flujo en vivo</a> (solo con datos inventados)</p></div>
+
+    <div class="ej"><h3>Ejemplo 4. Solicitudes internas</h3>
+      <p><b>Para:</b> cualquier unidad. <b>Aprendes:</b> a usar varios caminos y confirmar a quien pidió algo.</p>
+      <figure data-f="n8n/ejemplo_4_solicitudes_internas.json"></figure>
+      <p>Llena el formulario y elige un área. Se escriben dos correos: uno para esa área, en <b>Correo para el área</b>, y otro que dice "Recibimos tu solicitud".</p>
+      <p><b>Con Claude encendido,</b> el correo al área queda mejor redactado y lleva al final el pedido original, para comparar. Prueba con un pedido vago, como "no funciona": Claude agrega una línea con lo que falta precisar, en vez de inventarlo.</p>
+      <p><b>Ahora cámbialo:</b> cambia el texto de la confirmación y agrega "Te responderemos en 2 días hábiles".</p>
+      <p><a class="arch" href="n8n/ejemplo_4_solicitudes_internas.json" download>Abrir ejemplo_4_solicitudes_internas.json</a></p>
+      <p><a href="https://bbravo24.app.n8n.cloud/form/horautil-solicitud" target="_blank" rel="noopener">Probar este flujo en vivo</a> (solo con datos inventados)</p></div>
+  </section>
+
+  <section id="real" class="salto">
+    <h2>7. Usa tu planilla y tu correo</h2>
+    <p>Haz esto solo cuando el flujo ya funcione con los datos inventados.</p>
+    <h3>Cambiar los datos de ejemplo por tu planilla</h3>
+    <ol><li>Prepara una planilla <b>de prueba</b>, en línea, con los títulos en la primera fila y sin filas vacías entremedio. Usa los mismos títulos del ejemplo: <code>caso</code>, <code>subespecialidad</code>, <code>dias_sin_hora</code>.</li><li>Agrega un bloque <b>Google Sheets</b> o <b>Microsoft Excel 365</b>, y elige la acción de leer filas.</li><li>En <b>Credential</b>, conecta la cuenta de trabajo. Si no te deja, pide ayuda a Informática.</li><li>Elige el archivo y la hoja, y presiona <span class="b">Execute step</span>. Deben aparecer tus filas.</li><li>Borra el bloque con datos inventados y conecta el nuevo en su lugar.</li></ol>
+    <h3>Encender el correo</h3>
+    <ol><li>Pide a Informática que cree en n8n la credencial <b>SMTP</b> del correo de la unidad. La contraseña se guarda solo ahí; nunca la escribas en un bloque ni la mandes por mensaje.</li><li>En el bloque <b>Send Email</b>, elige esa credencial y cambia <b>From Email</b> por el correo de la unidad.</li><li>En el bloque anterior, escribe <b>tu propio correo</b> en <code>para</code>.</li><li>Haz clic derecho en el bloque de correo y elige <span class="b">Activate</span>.</li><li>Prueba. Revisa que llegue un correo, que se lea bien y que no lleguen de más.</li><li>Recién entonces cambia <code>para</code> por el destinatario real.</li></ol>
+    <h3>Encender Claude</h3>
+    <ol><li>Pide a Informática que cree en n8n la credencial <b>Anthropic</b>. La clave se guarda solo ahí; nunca la escribas en un bloque ni la mandes por mensaje. Cada texto que redacta tiene un costo pequeño, que paga el hospital.</li><li>Abre el bloque de Claude y elige esa credencial en <b>Credential</b>.</li><li>Haz clic derecho en el bloque y elige <span class="b">Activate</span>.</li><li>Presiona <span class="b">Execute workflow</span> y compara el texto de Claude con la plantilla.</li><li>Lee varios resultados antes de publicar. Si Claude inventa algo, ajusta sus instrucciones en <b>System Message</b>: por ejemplo, "No agregues urgencia si el pedido no la dice".</li></ol>
+    <div class="ojo"><p><b>No borres la plantilla.</b> Es lo que se envía si Claude falla, no tiene saldo o deja fuera un dato importante.</p></div>
+  </section>
+
+  <section id="datos">
+    <h2>8. Cuida los datos</h2>
+    <ul><li><b>Usa solo el número de caso.</b> No pongas nombre, RUT, teléfono ni diagnóstico en correos o formularios.</li><li><b>Practica siempre con datos inventados.</b> Tampoco uses datos reales en una cuenta personal de n8n ni en su versión de internet.</li><li><b>Recuerda que n8n guarda un historial.</b> Lo que pasa por un flujo puede quedar visible en <i>Executions</i>.</li><li><b>Deja las decisiones clínicas a las personas.</b> Un flujo avisa y ordena; no prioriza pacientes.</li><li><b>A Claude, solo lo necesario para redactar.</b> Pásale el número de caso, nunca nombre, RUT, teléfono ni diagnóstico. Claude redacta; no decide a quién se avisa ni qué se prioriza.</li><li><b>Cada persona usa su cuenta.</b> No compartas claves.</li></ul>
+  </section>
+
+  <section id="publicar" class="salto">
+    <h2>9. Pide la revisión y publica</h2>
+    <p>Ningún flujo se publica sin revisión de Informática y del SOME. Antes de pedirla, marca esta lista:</p>
+    <ul class="ch"><li>Lo probé con un caso normal, uno que no cumple la condición y una planilla vacía.</li><li>Los correos llegan a quien corresponde y en la cantidad correcta.</li><li>No usa nombre, RUT, teléfono ni diagnóstico.</li><li>Si usa Claude: lo probé con un pedido vago y con uno que le da instrucciones, y con Claude apagado sale la plantilla.</li><li>El flujo y sus bloques tienen nombres que se entienden.</li><li>Tiene una persona responsable y otra de respaldo.</li><li>Sabemos cómo hacer la tarea a mano si falla.</li></ul>
+    <p>Con la aprobación, presiona <span class="b">Publish</span>. Desde ese momento el flujo funciona solo. Si después lo cambias, el cambio no se aplica hasta que publiques otra vez. En versiones anteriores, en vez de Publish hay un interruptor <b>Active</b>.</p>
+    <p>La primera semana, revisa <i>Executions</i> todos los días. Después, una vez por semana.</p>
+  </section>
+
+  <section id="fallas">
+    <h2>10. Si algo no funciona</h2>
+    <p>El bloque con problemas queda marcado en rojo. Ábrelo y lee el mensaje. Estas son las causas más comunes:</p>
+    <div class="tab"><table><thead><tr><th>Qué pasa</th><th>Qué revisar</th></tr></thead><tbody>
+      <tr><td>El flujo se detiene y no hay error</td><td>El filtro no dejó pasar ninguna fila. Puede ser correcto. Revisa la condición y cuántas filas entraron.</td></tr>
+      <tr><td>Un dato aparece como <code>undefined</code> o vacío</td><td>El nombre no coincide con el título de la planilla. Bórralo y arrástralo otra vez desde la izquierda.</td></tr>
+      <tr><td>El texto muestra <code>{{ $json.caso }}</code> tal cual</td><td>El campo está en <b>Fixed</b> (fijo). Cámbialo a <b>Expression</b>.</td></tr>
+      <tr><td>Llegaron muchos correos iguales</td><td>Entró una fila por correo. Si querías uno solo, mira cómo lo hace el ejemplo 1: en <b>Settings</b>, tiene activado <b>Execute Once</b>.</td></tr>
+      <tr><td>Claude está encendido, pero siempre sale la plantilla</td><td>Abre el bloque de Claude y lee el error. Lo más común es que falte la credencial o se haya acabado el saldo: avisa a Informática.</td></tr>
+      <tr><td>El correo no sale</td><td>Confirma que el bloque está activado y tiene credencial. Si dice error de conexión, avisa a Informática.</td></tr>
+      <tr><td>Funciona al probarlo, pero no a la hora programada</td><td>Falta publicarlo, o la zona horaria no es <b>America/Santiago</b>. Se cambia en los ajustes del flujo (<i>Settings</i>).</td></tr>
+      <tr><td>El formulario no abre para otras personas</td><td>Les diste la dirección de prueba (<b>Test URL</b>). Publica y comparte la <b>Production URL</b>.</td></tr>
+    </tbody></table></div>
+    <p>Si un flujo publicado está enviando algo equivocado, primero detenlo: abre el menú junto a <span class="b">Publish</span> y elige <span class="b">Unpublish</span>. Después busca la causa.</p>
+  </section>
+
+  <section id="propio" class="salto">
+    <h2>11. Tu propio flujo</h2>
+    <p>Completa esta ficha antes de abrir n8n. Si no puedes llenar una línea, la tarea todavía no está lista para automatizar.</p>
+    <table class="ficha"><tbody><tr><td>La tarea que quiero automatizar</td><td></td></tr><tr><td>Cuántas veces la hago y cuántos minutos toma</td><td></td></tr><tr><td>¿Cuándo empieza?</td><td></td></tr><tr><td>¿Qué información revisa y dónde está?</td><td></td></tr><tr><td>¿Cuál es la regla? "Si…, entonces…"</td><td></td></tr><tr><td>¿Qué hace al final y quién lo recibe?</td><td></td></tr><tr><td>Responsable y respaldo</td><td></td></tr></tbody></table>
+    <p>Luego busca el ejemplo que más se parezca, impórtalo y cámbialo por partes: primero los datos, después la condición y al final el mensaje. Prueba después de cada cambio.</p>
+    <p>Al mes, compara los minutos que tomaba antes con los que toma ahora. Si no ahorra tiempo, apágalo.</p>
+  </section>
+
+  <section id="guia" class="salto">
+    <h2>12. Guía para quien capacita</h2>
+    <p>Propuesta para grupos de hasta 8 personas, en dos sesiones de 90 minutos y con un computador por persona.</p>
+    <div class="tab"><table><thead><tr><th>Sesión 1</th><th>Minutos</th></tr></thead><tbody><tr><td>Qué es n8n y qué tareas convienen (pasos 1 y 2)</td><td>15</td></tr><tr><td>La pantalla y los bloques (pasos 3 y 4)</td><td>15</td></tr><tr><td>Práctica 1, cada persona arma su flujo</td><td>25</td></tr><tr><td>Ejemplos 1 y 2, con sus cambios</td><td>25</td></tr><tr><td>Cierre y entrega de la ficha del paso 11</td><td>10</td></tr></tbody></table></div>
+    <div class="tab"><table><thead><tr><th>Sesión 2, una semana después</th><th>Minutos</th></tr></thead><tbody><tr><td>Ejemplos 3 y 4</td><td>25</td></tr><tr><td>Cuidado de los datos, revisión y publicación (pasos 8 y 9)</td><td>15</td></tr><tr><td>Cada persona arma su flujo a partir de su ficha</td><td>40</td></tr><tr><td>Se muestran los flujos y se elige cuáles enviar a revisión</td><td>10</td></tr></tbody></table></div>
+    <h3>Antes de la primera sesión</h3>
+    <ul class="ch"><li>Informática habilitó un n8n de prueba, separado del que usa el hospital, y una cuenta por persona.</li><li>Quien capacita importó y probó los cuatro ejemplos en ese n8n.</li><li>Si se mostrará Claude encendido, Informática creó la credencial Anthropic en el n8n de prueba.</li><li>Están impresas las fichas del paso 11.</li></ul>
+    <h3>Cómo saber si resultó</h3>
+    <ul class="ch"><li>Explica con sus palabras cuándo empieza, qué revisa y qué hace un flujo.</li><li>Cambia una condición y predice el resultado antes de probar.</li><li>Dice qué datos no pueden ir en un correo.</li><li>Termina con un flujo propio que funciona con datos inventados.</li></ul>
+    <p>Referencia: <a href="https://docs.n8n.io" target="_blank" rel="noopener">documentación oficial de n8n</a> (en inglés), consultada en diciembre de 2026.</p>
+  </section>
+</div></div>
+<script src="dibujo_n8n.js"></script>
+<script>
+document.querySelectorAll("figure[data-f]").forEach(f => cargarFlujoN8n(f, f.dataset.f));
+</script>
+</body>
+</html>

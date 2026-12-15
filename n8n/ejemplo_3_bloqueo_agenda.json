@@ -1,0 +1,444 @@
+{
+  "name": "Ejemplo 3 · Aviso de bloqueo de agenda",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Ejemplo 3 · Bloqueo de agenda\nUn formulario reemplaza el correo escrito a mano. Si faltan **menos de 7 días**, avisa a la jefatura; si no, al equipo de agenda. **Claude** puede redactar el aviso por WhatsApp a los pacientes (viene apagado).\n\n**Para practicar:** presiona *Execute workflow*, llena el formulario, mira por qué camino pasó y abre **Armar el aviso final**.\n\nEl bloque de correo está desactivado: mira el mensaje listo en el bloque anterior.",
+        "height": 260,
+        "width": 460,
+        "color": 4
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000001",
+      "name": "Instrucciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Registrar un bloqueo de agenda",
+        "formDescription": "No escribas nombres ni RUT de pacientes.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Agenda",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Rodilla / cadera"
+                  },
+                  {
+                    "option": "Columna"
+                  },
+                  {
+                    "option": "Hombro / mano"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fecha bloqueada",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Pacientes citados",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Motivo",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Congreso o capacitación"
+                  },
+                  {
+                    "option": "Permiso"
+                  },
+                  {
+                    "option": "Pabellón"
+                  },
+                  {
+                    "option": "Otro"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000002",
+      "name": "Formulario de bloqueo",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        160
+      ],
+      "webhookId": "f6f6f6f6-0003-4000-8000-0000000000ff"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3571d4f8-793d-459f-90d8-f39c4a28b06f",
+              "name": "dias",
+              "value": "={{ Math.round(DateTime.fromISO($json[\"Fecha bloqueada\"]).diff(DateTime.fromISO($today.toISODate()), \"days\").days) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000003",
+      "name": "Calcular días que faltan",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f40f52a0-ae92-483e-8463-580c8461d242",
+              "leftValue": "={{ $json.dias }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000004",
+      "name": "¿Faltan menos de 7 días?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f54460e7-ca0b-4869-8430-2a9c865721d9",
+              "name": "para",
+              "value": "jefatura@hospital.example",
+              "type": "string"
+            },
+            {
+              "id": "d18923e5-e327-4a5d-b55e-b876f2f536bf",
+              "name": "asunto",
+              "value": "=URGENTE · Bloqueo de agenda en {{ $json.dias }} días",
+              "type": "string"
+            },
+            {
+              "id": "0b19e50c-b0eb-411f-bd85-eb6081b3c88b",
+              "name": "mensaje",
+              "value": "=Se registró un bloqueo con menos de 7 días de anticipación.\n\nAgenda: {{ $json.Agenda }}\nFecha: {{ DateTime.fromISO($json['Fecha bloqueada']).toFormat('dd-MM-yyyy') }} (faltan {{ $json.dias }} días)\nPacientes citados: {{ $json['Pacientes citados'] }}\nMotivo: {{ $json.Motivo }}\n\nHay que llamar hoy a las personas citadas.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000005",
+      "name": "Correo urgente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc99fbc2-99c1-47ae-8011-06e0fd420126",
+              "name": "para",
+              "value": "agenda@hospital.example",
+              "type": "string"
+            },
+            {
+              "id": "d0c99fc8-9d91-4024-9b78-397f5bbd237e",
+              "name": "asunto",
+              "value": "=Bloqueo de agenda · {{ $json.Agenda }}",
+              "type": "string"
+            },
+            {
+              "id": "027846bf-999d-45d7-bc36-0498649560cb",
+              "name": "mensaje",
+              "value": "=Se registró un bloqueo de agenda.\n\nAgenda: {{ $json.Agenda }}\nFecha: {{ DateTime.fromISO($json['Fecha bloqueada']).toFormat('dd-MM-yyyy') }} (faltan {{ $json.dias }} días)\nPacientes citados: {{ $json['Pacientes citados'] }}\nMotivo: {{ $json.Motivo }}\n\nHay tiempo para reagendar a las personas citadas.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000006",
+      "name": "Correo normal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "traumatologia@hospital.example",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mensaje }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000007",
+      "name": "Enviar a jefatura",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        60
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "fromEmail": "traumatologia@hospital.example",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mensaje }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000008",
+      "name": "Enviar a agenda",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        260
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "=Especialidad: Traumatología\nAgenda: {{ $('Formulario de bloqueo').first().json.Agenda }}\nFecha de la hora que se suspende: {{ DateTime.fromISO($('Formulario de bloqueo').first().json['Fecha bloqueada']).setLocale('es').toFormat(\"cccc d 'de' LLLL\") }}\nDías que faltan: {{ $('Calcular días que faltan').first().json.dias }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "includeMergedResponse": true,
+          "maxTokens": 3000,
+          "system": "Redactas avisos por WhatsApp del Hospital San Pablo de Coquimbo (Chile) para pacientes cuya hora de especialidad se suspende porque se bloqueó la agenda. Escribes un solo texto que se enviará igual a todas las personas citadas.\n\nReglas:\n- Español de Chile, claro, cordial y breve: máximo 60 palabras, sin Markdown ni emojis.\n- Empieza exactamente con \"Hola, {nombre}.\" (deja {nombre} tal cual: se reemplaza después).\n- Di que la hora de la especialidad del día indicado no se podrá realizar y pide disculpas una sola vez.\n- Di que el hospital lo contactará para darle una nueva hora. No inventes fechas, plazos, nombres, teléfonos, direcciones ni enlaces.\n- No digas el motivo del bloqueo ni nombres de profesionales.\n- Di que no necesita responder este mensaje.\n- Termina con \"Hospital San Pablo de Coquimbo\".\n- Si los días que faltan son negativos, escribe solo: FECHA PASADA"
+        }
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000009",
+      "name": "Claude redacta el aviso a pacientes",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        160
+      ],
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "notes": "Viene apagado. Para encenderlo: credencial de Anthropic (la crea Informática) y clic derecho > Activate. Si falla, el flujo usa la plantilla."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f06891fc-e588-47b6-a94b-f593ec9da5f3",
+              "name": "para",
+              "value": "={{ ($('Correo urgente').isExecuted ? $('Correo urgente') : $('Correo normal')).first().json.para }}",
+              "type": "string"
+            },
+            {
+              "id": "5729bd47-c8d4-4147-befd-9a9b9efbaaf2",
+              "name": "asunto",
+              "value": "={{ ($('Correo urgente').isExecuted ? $('Correo urgente') : $('Correo normal')).first().json.asunto }}",
+              "type": "string"
+            },
+            {
+              "id": "5c463ad0-647a-4ea9-a473-ef2526bf8bb7",
+              "name": "mensaje",
+              "value": "={{ ($('Correo urgente').isExecuted ? $('Correo urgente') : $('Correo normal')).first().json.mensaje }}",
+              "type": "string"
+            },
+            {
+              "id": "13d23c4f-02b2-4855-aefb-e62987f03e9a",
+              "name": "con_ia",
+              "value": "={{ $('Calcular días que faltan').first().json.dias >= 0 && ($json.merged_response || '').trim().startsWith('Hola, {nombre}') }}",
+              "type": "boolean"
+            },
+            {
+              "id": "f0abf02f-4546-450c-bf38-a60f58c4a921",
+              "name": "aviso",
+              "value": "={{ $('Calcular días que faltan').first().json.dias < 0 ? 'No corresponde: la fecha ya pasó.' : $('Calcular días que faltan').first().json.dias >= 0 && ($json.merged_response || '').trim().startsWith('Hola, {nombre}') ? $json.merged_response.trim() : 'Hola, {nombre}. Te avisamos que tu hora de Traumatología del ' + DateTime.fromISO($('Formulario de bloqueo').first().json['Fecha bloqueada']).setLocale('es').toFormat(\"cccc d 'de' LLLL\") + ' no se podrá realizar. Disculpa las molestias. Te contactaremos para darte una nueva hora. No necesitas responder este mensaje.\\nHospital San Pablo de Coquimbo' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0003-4000-8000-000000000010",
+      "name": "Armar el aviso final",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario de bloqueo": {
+      "main": [
+        [
+          {
+            "node": "Calcular días que faltan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular días que faltan": {
+      "main": [
+        [
+          {
+            "node": "¿Faltan menos de 7 días?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Faltan menos de 7 días?": {
+      "main": [
+        [
+          {
+            "node": "Correo urgente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Correo normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correo urgente": {
+      "main": [
+        [
+          {
+            "node": "Enviar a jefatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correo normal": {
+      "main": [
+        [
+          {
+            "node": "Enviar a agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a jefatura": {
+      "main": [
+        [
+          {
+            "node": "Claude redacta el aviso a pacientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a agenda": {
+      "main": [
+        [
+          {
+            "node": "Claude redacta el aviso a pacientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude redacta el aviso a pacientes": {
+      "main": [
+        [
+          {
+            "node": "Armar el aviso final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  },
+  "pinData": {}
+}

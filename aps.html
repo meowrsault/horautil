@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solicitud de ubicación al CESFAM · Traumatología HSP</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --neutral: #c2c2c2;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --tag-real: #006c10;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --neutral: #474747; --tag-real: #53c556;
+    }
+  }
+  * { box-sizing: border-box; } body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--text-primary); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; padding: 24px; font-size: 13px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 0 0 2px; }
+  .sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 10px; }
+  .banner { border: 1px solid var(--border); background: var(--surface-1); padding: 10px 14px; border-radius: 8px; margin: 12px 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .full { grid-column: 1 / -1; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .tile .lbl { font-size: 12px; color: var(--text-secondary); } .tile .val { font-size: 26px; font-weight: 600; margin: 4px 0; } .tile .det { font-size: 12px; color: var(--text-secondary); }
+  .tag { font-size: 10.5px; font-weight: 700; letter-spacing: .02em; } .tag.real { color: var(--tag-real); } .tag.sup { color: var(--text-secondary); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+  td.n, th.n { text-align: right; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 6px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .legend i.ln { height: 2px; width: 14px; vertical-align: 3px; }
+  svg text { font-family: inherit; } .card svg { display: block; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 10; }
+  .flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .flow .box { border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-width: 150px; flex: 1; background: var(--page); }
+  .flow .box b { display: block; margin-bottom: 4px; }
+  .flow .arrow { align-self: center; color: var(--text-secondary); font-size: 18px; }
+  .ramas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 3; min-width: 420px; }
+  .ramas .box { min-width: 0; }
+  .st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+  .st b { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  input[type=range] { width: 100%; }
+  code { font-size: 12px; }
+  #tBandeja td:first-child { white-space: nowrap; }
+  .msg { font-size: 19px; line-height: 1.45; margin: 4px 0 6px; max-width: 860px; }
+  .msg b { color: var(--series-1); }
+  .nota { font-size: 12px; color: var(--text-secondary); margin: 0 0 18px; }
+  details.mas { margin-top: 18px; }
+  details.mas > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); list-style: none; }
+  details.mas > summary::-webkit-details-marker { display: none; }
+  details.mas > summary::before { content: "▸ "; color: var(--text-secondary); }
+  details.mas[open] > summary::before { content: "▾ "; }
+  details.mas > .cuerpo { margin-top: 14px; }
+  #cLlamadas svg { max-width: 720px; }
+  h2.n8n-tit { font-size: 22px; margin: 30px 0 4px; }
+  .flujos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .flujo { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; transition: transform .3s, box-shadow .3s, border-color .3s; }
+  .flujo:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(11, 31, 75, .10); }
+  .flujo.listo { border-color: color-mix(in srgb, var(--series-3) 55%, transparent); }
+  .flujo .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+  .flujo .parte { color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .estado { font-weight: 700; border-radius: 999px; padding: 2px 10px; font-size: 12px; white-space: nowrap; }
+  .estado.listo { background: color-mix(in srgb, var(--series-3) 18%, transparent); color: var(--series-3); }
+  .estado.prop { background: color-mix(in srgb, var(--series-4) 20%, transparent); color: light-dark(#8a5a00, var(--series-4)); }
+  .flujo h3 { font-size: 16.5px; margin: 0; line-height: 1.25; }
+  .flujo .paso { display: grid; grid-template-columns: 74px 1fr; gap: 8px; font-size: 13px; line-height: 1.4; }
+  .flujo .paso span:first-child { color: var(--text-secondary); font-weight: 600; }
+  .flujo .gana { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 13px; }
+  .flujo .gana b { color: var(--res, var(--series-2)); }
+  .flujo a.json { font-size: 13px; font-weight: 600; }
+  .envivo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  .flujos#ejemplos { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  a.manual { display: block; background: var(--series-1); color: #fff !important; border-radius: 14px; padding: 16px 20px; text-decoration: none; } a.manual b { display: block; font-size: 18px; } a.manual span { font-size: 14px; } a.manual:hover { filter: brightness(1.08); } a.manual:focus-visible { outline: 3px solid var(--series-2); outline-offset: 2px; }
+  figure.diag { margin: 6px 0 0; overflow-x: auto; }
+  figure.diag svg { width: 100%; min-width: 640px; height: auto; display: block; color: var(--text-primary); }
+  figure.diag figcaption { font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
+  figure.diag svg.n8n { max-width: 860px; margin: 0 auto; }
+  svg.n8n .nd { fill: var(--surface-1); stroke: #a5a196; stroke-width: 1.5; }
+  ul.reglas { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
+  .ideas { display: grid; gap: 8px; }
+  .idea { font-size: 14px; line-height: 1.4; padding: 8px 10px; border: 1px solid var(--grid); border-radius: 10px; }
+  .idea span { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin-right: 8px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, 1fr); } .ramas { grid-template-columns: 1fr 1fr; min-width: 0; } }
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <h1>Si no logramos hablar con el paciente, le pedimos a su CESFAM que lo busque</h1>
+  <p class="msg" id="msg">Hoy <b>563 citas por trimestre</b> se cancelan sin haber hablado con el paciente.</p>
+  <p class="nota">817 gestiones reales del Contact Center (jun–ago 2026), solo en totales. El correo al CESFAM no lleva nombre, RUT ni diagnóstico.</p>
+
+  <div class="grid">
+    <div class="card full">
+      <h2>¿Cómo terminan las 817 llamadas?</h2>
+      <p class="sub">Todas quedan registradas como "Cancelar cita", aunque no se haya hablado con el paciente.</p>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Se pide al CESFAM de inmediato</span><span><i style="background:var(--series-2)"></i>WhatsApp primero; si falla, APS</span><span><i style="background:var(--neutral)"></i>Otra acción</span></div>
+      <div id="cLlamadas"></div>
+    </div>
+
+    <div class="card full">
+      <h2>Cómo funciona</h2>
+      <div class="flow">
+        <div class="box"><b>1 · Contacto fallido</b>El Contact Center o el sistema registran el resultado (webhook).</div>
+        <div class="arrow">→</div>
+        <div class="box"><b>2 · Clasificar</b>Según motivo, estado del WhatsApp y nivel de riesgo (módulo Riesgo).</div>
+        <div class="arrow">→</div>
+        <div class="ramas">
+          <div class="box" style="border-color:var(--series-1)"><b>Número inválido</b>Pedir al CESFAM de la comuna que lo ubique. Plazo 5 días hábiles (3 si es riesgo alto).</div>
+          <div class="box" style="border-color:var(--series-2)"><b>No contesta</b>WhatsApp CONFIRMO, ANULO o CAMBIO; si no responde en 48 h, pedir al CESFAM que lo ubique.</div>
+          <div class="box"><b>Fallecido</b>Aviso a gestión de lista para revisar egreso. Sin mensajes a familia.</div>
+          <div class="box"><b>Rechaza temporal</b>Ofrecer CAMBIO de hora (3 opciones) en vez de cancelar.</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="box"><b>3 · Seguimiento diario</b>Plazo vencido → recordatorio al CESFAM. Doble plazo → escalar a jefatura SOME.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="n8n-tit">Cada funcionario puede automatizar sus tareas internas</h2>
+  <p class="nota" style="margin-bottom:12px">Quien mejor conoce una tarea repetitiva es quien la hace todos los días. Con n8n, cada funcionario arma su propio flujo con bloques, sin programar: correos, solicitudes al CESFAM, avisos y solicitudes entre unidades. Se puede instalar en un servidor del hospital y su versión comunitaria es gratis para uso interno.</p>
+  <a class="manual" href="capacitacion.html"><b>Abrir el manual de capacitación</b><span>Paso a paso para aprender desde cero, practicar con cuatro ejemplos y terminar con un flujo propio.</span></a>
+  <h2 style="margin:22px 0 8px">Pruébalo en vivo</h2>
+  <p class="nota" style="margin-bottom:10px">Estos dos flujos están funcionando en n8n. Llena el formulario y verás qué decidió el flujo y qué correo escribió.</p>
+  <div class="envivo">
+    <a class="manual" href="https://bbravo24.app.n8n.cloud/form/horautil-bloqueo" target="_blank" rel="noopener"><b>Registrar un bloqueo de agenda</b><span>Prueba con una fecha de esta semana y otra del próximo mes: el aviso cambia de destino.</span></a>
+    <a class="manual" href="https://bbravo24.app.n8n.cloud/form/horautil-solicitud" target="_blank" rel="noopener"><b>Enviar una solicitud interna</b><span>Elige un área y mira a quién le llega el pedido.</span></a>
+  </div>
+  <p class="nota" style="margin-top:10px">Se abren en otra pestaña. Usa solo datos inventados, nunca datos de pacientes. Es una demostración: el bloqueo de agenda solo muestra el correo, y la solicitud interna lo envía a una casilla de prueba del equipo.</p>
+  <h2 style="margin:22px 0 8px">Ejemplos para aprender</h2>
+  <div class="flujos" id="ejemplos"></div>
+  <p class="nota" style="margin-top:10px">Usan datos inventados y tienen el envío de correo apagado, así que se pueden practicar sin claves. Los cuatro ya se ejecutaron en n8n con esos datos.</p>
+  <div class="grid">
+    <div class="card full">
+      <h2>De la tarea repetitiva al flujo en uso</h2>
+      <figure class="diag">
+        <svg viewBox="0 0 1000 330" role="img" aria-label="El funcionario arma y prueba su flujo con datos ficticios; solo después de la revisión de TI y el SOME pasa a producción en el servidor del hospital, se mide el tiempo ahorrado y queda en un catálogo que otros reutilizan.">
+          <defs>
+            <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+            <marker id="flr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f8455"/></marker>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 5">
+            <rect x="10" y="30" width="565" height="235" rx="14"/>
+            <rect x="635" y="30" width="355" height="235" rx="14"/>
+          </g>
+          <g font-size="12.5" font-weight="700" fill="currentColor" fill-opacity=".7">
+            <text x="26" y="52">ESPACIO DE PRUEBAS · datos ficticios</text>
+            <text x="651" y="52">PRODUCCIÓN · servidor del hospital</text>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="30" y="110" width="130" height="58" rx="10"/>
+            <rect x="200" y="110" width="130" height="58" rx="10"/>
+            <rect x="370" y="110" width="130" height="58" rx="10"/>
+            <rect x="700" y="72" width="150" height="58" rx="10"/>
+            <rect x="700" y="182" width="150" height="58" rx="10"/>
+          </g>
+          <rect x="545" y="102" width="120" height="74" rx="12" fill="#1f8455" fill-opacity=".12" stroke="#1f8455" stroke-width="2"/>
+          <g font-size="13" text-anchor="middle" fill="currentColor">
+            <text x="95" y="134" font-weight="700">Funcionario</text><text x="95" y="152">tarea repetitiva</text>
+            <text x="265" y="134" font-weight="700">Arma su flujo</text><text x="265" y="152">desde plantilla</text>
+            <text x="435" y="134" font-weight="700">Lo prueba</text><text x="435" y="152">con casos ficticios</text>
+            <text x="605" y="134" font-weight="700" fill="#1f8455">Revisión</text><text x="605" y="152">TI + SOME</text>
+            <text x="775" y="96" font-weight="700">Flujo activo</text><text x="775" y="114">con su dueño</text>
+            <text x="775" y="206" font-weight="700">Catálogo</text><text x="775" y="224">del policlínico</text>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#fl)">
+            <line x1="160" y1="139" x2="198" y2="139"/>
+            <line x1="330" y1="139" x2="368" y2="139"/>
+            <line x1="500" y1="139" x2="543" y2="139"/>
+            <line x1="775" y1="130" x2="775" y2="180"/>
+          </g>
+          <path d="M665,126 C682,126 684,101 698,101" fill="none" stroke="#1f8455" stroke-width="2" marker-end="url(#flr)"/>
+          <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#fl)">
+            <path d="M605,176 V215 H265 V170"/>
+            <path d="M775,240 V300 H95 V170"/>
+          </g>
+          <g font-size="12" fill="currentColor" fill-opacity=".8">
+            <text x="179" y="130" text-anchor="middle">elige</text>
+            <text x="349" y="130" text-anchor="middle">ejecuta</text>
+            <text x="521" y="130" text-anchor="middle">envía</text>
+            <text x="630" y="92" text-anchor="middle" fill="#1f8455" fill-opacity="1" font-weight="700">aprueba</text>
+            <text x="785" y="160">mide minutos ahorrados</text>
+            <text x="435" y="232" text-anchor="middle">pide ajustes (datos personales, permisos)</text>
+            <text x="435" y="318" text-anchor="middle">otro funcionario la reutiliza como plantilla</text>
+          </g>
+        </svg>
+        <figcaption>Nada toca datos reales antes de la revisión: es la única puerta entre el espacio de pruebas y la producción.</figcaption>
+      </figure>
+    </div>
+    <div class="card full">
+      <h2>Así se ve un flujo en n8n</h2>
+      <p class="sub">Ejemplo: la secretaria del policlínico revisaba cada lunes una planilla para ver qué interconsultas llevaban más de 30 días sin hora. Ahora lo hace este flujo y ella solo revisa el resultado.</p>
+      <figure class="diag" id="n8nEj"></figure>
+    </div>
+    <div class="card">
+      <h2>Reglas para que sea seguro</h2>
+      <ul class="reglas">
+        <li><b>Solo el número de cita</b>: los flujos no mueven nombres, RUT ni diagnósticos; el sistema y la agenda resuelven el resto.</li>
+        <li><b>Se prueba con casos ficticios</b> antes de pedir la revisión.</li>
+        <li><b>Cada flujo tiene un dueño</b> y una persona de respaldo.</li>
+        <li><b>Se mide</b>: minutos ahorrados al mes y errores evitados. Lo que no ahorra tiempo se apaga.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Ideas para empezar</h2>
+      <div class="ideas" id="ideas"></div>
+    </div>
+  </div>
+
+  <details class="mas"><summary>Flujos más completos, diseñados para este proyecto</summary><div class="cuerpo">
+  <div class="flujos" id="flujos"></div>
+  <p class="nota" style="margin-top:10px">Los debe instalar Informática, porque se conectan con los sistemas del hospital. Son prototipos: su lógica se probó con casos de ejemplo, pero aún no se importan en una instancia real de n8n. Las direcciones y correos son variables por completar: <code>REGISTRO_API_URL</code>, <code>BOT_WHATSAPP_URL</code>, <code>UBICACION_CESFAM_WEBHOOK_URL</code>, <code>CORREO_SOME</code>, <code>CORREO_JEFATURA_SOME</code>, <code>CORREO_GESTION_LISTA</code>, <code>APS_CORREO_&lt;COMUNA&gt;</code>.</p>
+  </div></details>
+  <details class="mas"><summary>Ver detalle: volumen por comuna, efecto en la simulación y bandeja de seguimiento</summary><div class="cuerpo">
+  <div class="banner"><span class="tag real">REAL</span> 817 gestiones del Contact Center jun–ago 2026 (solo agregados, sin datos de pacientes) y distribución de comunas de 4.699 citas. <span class="tag sup">SUPUESTO</span> respuesta a WhatsApp, efectividad de APS y la bandeja de ejemplo (casos ficticios).</div>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid">
+    <div class="card">
+      <h2>¿Para qué sirve? Horas recuperadas según % de teléfonos válidos</h2>
+      <p class="sub">Simulación (20 réplicas por punto). Con el proceso telefónico actual el teléfono pesa mucho; con el sistema y la lista de reemplazo, casi nada: se pasa al siguiente candidato.</p>
+      <div class="legend"><span><i class="ln" style="background:var(--series-1)"></i>S0 Actual (teléfono)</span><span><i class="ln" style="background:var(--series-2)"></i>S2 Avisos + cercanía</span></div>
+      <div id="cSens"><p class="sub">Simulando…</p></div>
+    </div>
+    <div class="card">
+      <h2>Volumen esperado de solicitudes de ubicación</h2>
+      <p class="sub">Aplicando las reglas a las 817 gestiones reales del trimestre.</p>
+      <label class="sub" for="wsp">Pacientes "no contactados" que responden al WhatsApp: <b id="wspTxt"></b> <span class="tag sup">SUPUESTO</span></label>
+      <input type="range" id="wsp" min="0" max="80" step="5" value="40">
+      <div id="tVol" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Solicitudes de ubicación por comuna (trimestre)</h2>
+      <p class="sub">Reparto según la comuna de las 4.699 citas <span class="tag real">REAL</span>. Cada CESFAM recibe las solicitudes de los pacientes de su comuna.</p>
+      <div id="tComuna"></div>
+    </div>
+
+    <div class="card full">
+      <h2>Bandeja de seguimiento (ejemplo con casos ficticios)</h2>
+      <p class="sub">Lo que vería el SOME: cada solicitud de ubicación con su estado y plazo. Semáforo: verde = dentro de plazo, amarillo = plazo vencido (se envió recordatorio), rojo = doble plazo (escalado).</p>
+      <div id="tBandeja"></div>
+    </div>
+  </div>
+  </div></details>
+</div></div>
+<div id="tip"></div>
+<script src="model.js"></script>
+<script src="dibujo_n8n.js"></script>
+<script>
+const fmt = (x, d = 0) => isNaN(x) ? "–" : x.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pc = (x, d = 0) => fmt(100 * x, d) + " %";
+const tip = document.getElementById("tip");
+function bindTips(root) { root.querySelectorAll("[data-tip]").forEach(el => { el.addEventListener("mousemove", e => { tip.innerHTML = el.dataset.tip; tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }); el.addEventListener("mouseleave", () => tip.style.display = "none"); }); }
+
+cargarFlujoN8n(document.getElementById("n8nEj"), "n8n/ejemplo_1_resumen_semanal.json");
+
+const IDEAS = [
+  ["SOME", "Recordar al CESFAM una solicitud de ubicación que lleva 5 días sin respuesta."],
+  ["Secretaría", "Recordar por correo los documentos que faltan para una reunión."],
+  ["Enfermería", "Avisar cuando un insumo baja del mínimo en la planilla."],
+  ["Contact Center", "Juntar en una planilla los resultados de llamadas del día, sin copiar a mano."],
+  ["Jefatura", "Recibir el tablero de indicadores cada lunes."],
+];
+document.getElementById("ideas").innerHTML = IDEAS.map(([q, t]) => `<div class="idea"><span>${q}</span>${t}</div>`).join("");
+
+// ---------- Flujos n8n: ejemplos para aprender y prototipos del proyecto ----------
+const EJEMPLOS = [
+  ["Secretaría", "Resumen semanal de interconsultas", "Cada lunes a las 8:00.", "Busca las que llevan más de 30 días sin hora y arma un solo correo para la jefatura.", "ejemplo_1_resumen_semanal.json"],
+  ["SOME", "Solicitud de ubicación al CESFAM", "De lunes a viernes a las 8:00.", "Escribe un correo por cada caso sin contacto, solo con el número de caso.", "ejemplo_2_ubicacion_cesfam.json"],
+  ["Agenda", "Aviso de bloqueo de agenda", "Cuando alguien llena el formulario.", "Si faltan menos de 7 días, avisa a la jefatura. Si no, al equipo de agenda.", "ejemplo_3_bloqueo_agenda.json"],
+  ["Cualquier unidad", "Solicitudes internas", "Cuando alguien llena el formulario.", "Envía la solicitud a Mantención, Informática o Insumos, y confirma a quien la pidió.", "ejemplo_4_solicitudes_internas.json"],
+];
+document.getElementById("ejemplos").innerHTML = EJEMPLOS.map(([q, t, c, h, f]) => `<div class="flujo"><div class="top"><span class="parte">${q}</span></div><h3>${t}</h3><div class="paso"><span>Cuándo</span><span>${c}</span></div><div class="paso"><span>Qué hace</span><span>${h}</span></div><div class="gana"><a class="json" href="n8n/${f}" download>Ver flujo para importar en n8n</a></div></div>`).join("");
+const FLUJOS = [
+  { listo: true, parte: "3 · No perder a nadie", t: "Solicitud de ubicación al CESFAM", cuando: "El Contact Center o el sistema registran un contacto fallido.", hace: "Clasifica el caso: número inválido → correo al CESFAM de la comuna; no contesta → WhatsApp y, si no responde en 48 h, CESFAM; fallecido → aviso a gestión de lista.", gana: "<b>~6 solicitudes al día</b> sin redactar correos a mano. Los 563 casos sin contacto dejan de cancelarse sin más.", json: "n8n/1_ubicacion_cesfam.json" },
+  { listo: true, parte: "3 · No perder a nadie", t: "Seguimiento de solicitudes al CESFAM", cuando: "Cada día hábil a las 08:00.", hace: "Revisa los plazos: plazo vencido → recordatorio al CESFAM; doble plazo → escala a la jefatura del SOME.", gana: "<b>Ningún caso queda olvidado</b> en una bandeja de correo.", json: "n8n/2_seguimiento_aps.json" },
+  { listo: true, parte: "3 · No perder a nadie", t: "Aviso a desplazados por bloqueo de agenda", cuando: "El SOME registra un bloqueo de agenda del médico.", hace: "Por cada cita afectada: WhatsApp con 3 horas nuevas; sin WhatsApp → llamada en cola del Contact Center; sin teléfono → CESFAM si hay 72 h; si no, alerta al SOME. Avisa a la jefatura si el bloqueo se registró con menos de 7 días.", gana: "<b>764 pacientes por trimestre</b>. El aviso a tiempo sube de 58 % a 78 % y el tiempo del gestor baja de 121 a 78 min/día.", json: "n8n/3_aviso_desplazados.json" },
+];
+document.getElementById("flujos").innerHTML = FLUJOS.map(f => `<div class="flujo${f.listo ? " listo" : ""}">
+  <div class="top"><span class="parte">${f.parte}</span><span class="estado ${f.listo ? "listo" : "prop"}">${f.listo ? "✓ Prototipo listo" : "Propuesto"}</span></div>
+  <h3>${f.t}</h3>
+  <div class="paso"><span>Cuándo</span><span>${f.cuando}</span></div>
+  <div class="paso"><span>Qué hace</span><span>${f.hace}</span></div>
+  <div class="gana">${f.gana}</div>
+  ${f.json ? `<a class="json" href="${f.json}" download>Ver flujo para importar en n8n →</a>` : ""}
+</div>`).join("");
+
+// [REAL] Contact Center jun–ago 2026 (Status × Motivo, agregado)
+const LLAMADAS = [
+  ["No conectó (Failure)", 320, "wsp"],
+  ["Conectó, sin hablar con el paciente", 151, "wsp"],
+  ["Rechaza (definitivo o temporal)", 205, "otra"],
+  ["Número no existe", 94, "aps"],
+  ["Número equivocado", 31, "aps"],
+  ["Fallecido", 11, "otra"],
+  ["Otro motivo", 5, "otra"],
+];
+const TOTAL = LLAMADAS.reduce((a, r) => a + r[1], 0);
+const COL = { aps: "var(--series-1)", wsp: "var(--series-2)", otra: "var(--neutral)" };
+
+function hbar(el, rows) {
+  const W = 500, rowH = 30, m = { l: 210, r: 70, t: 6, b: 6 }, H = m.t + m.b + rows.length * rowH, iw = W - m.l - m.r;
+  const max = Math.max(...rows.map(r => r[1]));
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Resultado de las llamadas del Contact Center">`;
+  s += `<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)"/>`;
+  rows.forEach((r, i) => {
+    const y = m.t + i * rowH + 6, w = r[1] / max * iw, h = rowH - 12;
+    s += `<text x="${m.l - 8}" y="${y + h / 2 + 4}" text-anchor="end" font-size="12" fill="var(--text-primary)">${r[0]}</text>`;
+    s += `<path d="M${m.l},${y} H${m.l + w - 4} Q${m.l + w},${y} ${m.l + w},${y + 4} V${y + h - 4} Q${m.l + w},${y + h} ${m.l + w - 4},${y + h} H${m.l} Z" fill="${COL[r[2]]}" data-tip="<b>${r[0]}</b><br>${fmt(r[1])} gestiones · ${pc(r[1] / TOTAL, 1)}"/>`;
+    s += `<text x="${m.l + w + 6}" y="${y + h / 2 + 4}" font-size="12" fill="var(--text-primary)">${fmt(r[1])} · ${pc(r[1] / TOTAL)}</text>`;
+  });
+  el.innerHTML = s + "</svg>"; bindTips(el);
+}
+
+function lineas(el, xs, series) {
+  const W = 500, H = 280, m = { l: 46, r: 16, t: 16, b: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const x0 = xs[0], x1 = xs[xs.length - 1], maxV = 200;
+  const x = v => m.l + (v - x0) / (x1 - x0) * iw, y = v => m.t + ih - v / maxV * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Horas recuperadas según teléfonos válidos">`;
+  for (let i = 0; i <= 4; i++) { const v = maxV / 4 * i; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i ? "grid" : "axis"})"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${fmt(v)}</text>`; }
+  xs.forEach(v => s += `<text x="${x(v)}" y="${m.t + ih + 16}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${pc(v)}</text>`);
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">% de teléfonos válidos en la lista (80 % ≈ hoy · 92 % con APS)</text>`;
+  [[0.8, "hoy"], [0.92, "con APS"]].forEach(([v, t]) => s += `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--axis)" stroke-dasharray="3 3"/><text x="${x(v) + 4}" y="${m.t + 10}" font-size="11" fill="var(--text-secondary)">${t}</text>`);
+  for (const se of series) {
+    s += `<path d="${se.v.map((v, i) => `${i ? "L" : "M"}${x(xs[i])},${y(v)}`).join("")}" fill="none" stroke="${se.c}" stroke-width="2"/>`;
+    se.v.forEach((v, i) => s += `<circle cx="${x(xs[i])}" cy="${y(v)}" r="5" fill="${se.c}" stroke="var(--surface-1)" stroke-width="2" data-tip="<b>${se.n}</b><br>${pc(xs[i])} teléfonos válidos: ${fmt(v)} horas/trimestre"/>`);
+    const last = se.v[se.v.length - 1]; s += `<text x="${x(x1) - 4}" y="${y(last) - 10}" text-anchor="end" font-size="11" fill="var(--text-primary)">${fmt(last)}</text>`;
+    s += `<text x="${x(x0) + 4}" y="${y(se.v[0]) - 10}" font-size="11" fill="var(--text-primary)">${fmt(se.v[0])}</text>`;
+  }
+  el.innerHTML = s + "</svg>"; bindTips(el);
+}
+
+let COMUNAS = [];
+function volumen() {
+  const w = +document.getElementById("wsp").value / 100;
+  document.getElementById("wspTxt").textContent = pc(w);
+  const inval = 94 + 31, noCont = 320 + 151;
+  const tras = Math.round(noCont * (1 - w)), deriv = inval + tras;
+  const efect = 0.6; // [SUP] APS logra actualizar el contacto
+  document.getElementById("tVol").innerHTML = `<table><tbody>
+    <tr><td>Número inválido → APS directo <span class="tag real">REAL</span></td><td class="n">${fmt(inval)}</td></tr>
+    <tr><td>No contactados → WhatsApp (${fmt(noCont)})</td><td class="n"></td></tr>
+    <tr><td style="padding-left:20px">responden al WhatsApp</td><td class="n">${fmt(noCont - tras)}</td></tr>
+    <tr><td style="padding-left:20px">sin respuesta → APS</td><td class="n">${fmt(tras)}</td></tr>
+    <tr><td><b>Solicitudes al CESFAM / trimestre</b></td><td class="n"><b>${fmt(deriv)}</b></td></tr>
+    <tr><td>Por día hábil (64 días)</td><td class="n"><b>${fmt(deriv / 64, 1)}</b></td></tr>
+    <tr><td>Contactos recuperados por APS (60 % <span class="tag sup">SUP</span>)</td><td class="n">${fmt(deriv * efect)}</td></tr>
+    <tr><td>Además: rechazos temporales a los que se ofrece CAMBIO <span class="tag real">REAL</span></td><td class="n">89</td></tr>
+    <tr><td>Además: casos de fallecido → revisión de egreso <span class="tag real">REAL</span></td><td class="n">11</td></tr>
+  </tbody></table>`;
+  const tot = COMUNAS.reduce((a, c) => a + c[1], 0);
+  const top = COMUNAS.slice(0, 8), resto = COMUNAS.slice(8).reduce((a, c) => a + c[1], 0);
+  const filas = top.concat(resto ? [["Otras comunas", resto]] : []);
+  document.getElementById("tComuna").innerHTML = `<table><thead><tr><th>Comuna</th><th class="n">% de citas</th><th class="n">Solicitudes / trimestre</th><th class="n">Por semana</th></tr></thead><tbody>${filas.map(([c, n]) => `<tr><td>${c}</td><td class="n">${pc(n / tot, 1)}</td><td class="n">${fmt(deriv * n / tot)}</td><td class="n">${fmt(deriv * n / tot / 13, 1)}</td></tr>`).join("")}</tbody></table>`;
+  document.getElementById("tiles").innerHTML = [
+    ["Teléfonos inválidos comprobados", "15,3 %", `125 de 817 gestiones (no existe o equivocado) <span class="tag real">REAL</span>`],
+    ["Citas canceladas sin hablar con el paciente", "563", `69 % de las gestiones del trimestre <span class="tag real">REAL</span>`],
+    ["Solicitudes al CESFAM", `${fmt(deriv / 64, 1)} / día`, `${fmt(deriv)} por trimestre, repartidas entre comunas`],
+    ["Lista alcanzable por el sistema", "80 → 92 %", `+${fmt(PARAMS_BASE.listaEspera * 0.12)} pacientes que podrían recibir ofertas de horas liberadas <span class="tag sup">SUP</span>`],
+  ].map(([l, v, d]) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div><div class="det">${d}</div></div>`).join("");
+  document.getElementById("msg").innerHTML = `Hoy <b>563 citas por trimestre</b> se cancelan sin haber hablado con el paciente. Con la solicitud automática, le pedimos al CESFAM de su comuna que lo busque: serían unas <b>${fmt(deriv / 64, 1)} solicitudes al día</b>, y, según nuestro supuesto, la lista alcanzable subiría de 80 % a 92 %.`;
+}
+
+function bandeja() {
+  // Casos ficticios para mostrar la herramienta (no son pacientes reales)
+  const r = mulberry32(55); const comunas = ["Coquimbo", "Coquimbo", "Coquimbo", "La Serena", "La Serena", "Vicuña", "Andacollo", "Illapel", "Ovalle"];
+  const motivos = [["Número no existe", 5], ["Número equivocado", 5], ["Sin respuesta tel. + WhatsApp", 5], ["Sin respuesta · riesgo alto", 3]];
+  const casos = Array.from({ length: 12 }, (_, i) => { const m = motivos[Math.floor(r() * motivos.length)], dias = Math.floor(r() * 13); const resuelto = r() < 0.35 && dias > 1; return { id: `TMT-${String(1040 + i * 7)}`, comuna: comunas[Math.floor(r() * comunas.length)], motivo: m[0], plazo: m[1], dias, resuelto }; });
+  casos.sort((a, b) => (a.resuelto - b.resuelto) || (b.dias / b.plazo - a.dias / a.plazo));
+  const estado = c => c.resuelto ? ["var(--good)", "✓ Contacto actualizado"] : c.dias > 2 * c.plazo ? ["var(--critical)", "▲ Escalado a jefatura SOME"] : c.dias > c.plazo ? ["var(--warning)", "! Plazo vencido · recordatorio"] : ["var(--good)", "● En plazo"];
+  document.getElementById("tBandeja").innerHTML = `<table><thead><tr><th>Caso</th><th>Comuna</th><th>Motivo</th><th class="n">Días hábiles</th><th class="n">Plazo</th><th>Estado</th><th>Siguiente paso automático</th></tr></thead><tbody>${casos.map(c => { const [col, txt] = estado(c); const sig = c.resuelto ? "Reintentar WhatsApp con el número nuevo y cerrar" : c.dias > 2 * c.plazo ? "Contacto directo SOME–comuna" : c.dias > c.plazo ? `Escalar en ${2 * c.plazo - c.dias + 1} día(s) si no responde` : `Recordatorio en ${c.plazo - c.dias + 1} día(s) si no responde`; return `<tr><td>${c.id}</td><td>${c.comuna}</td><td>${c.motivo}</td><td class="n">${c.dias}</td><td class="n">${c.plazo}</td><td><span class="st"><b style="background:${col}"></b>${txt}</span></td><td style="color:var(--text-secondary)">${sig}</td></tr>`; }).join("")}</tbody></table>`;
+}
+
+async function main() {
+  hbar(document.getElementById("cLlamadas"), LLAMADAS);
+  try { const t = await (await fetch("datos/comunas_citas.tsv")).text(); COMUNAS = t.trim().split(/\r?\n/).slice(1).map(l => { const [c, n] = l.split("\t"); return [c, +n]; }); } catch { COMUNAS = [["Coquimbo", 2294], ["La Serena", 1504]]; }
+  volumen(); bandeja();
+  document.getElementById("wsp").oninput = volumen;
+  await new Promise(r => setTimeout(r, 30));
+  const xs = [0.6, 0.7, 0.8, 0.92, 1.0], s0 = [], s2 = [];
+  for (const tv of xs) { const ex = correrExperimento({ ...PARAMS_BASE, telValido: tv }, [ESCENARIOS[0], ESCENARIOS[2]], 20); s0.push(ex.agregados.S0.recuperadas.media); s2.push(ex.agregados.S2.recuperadas.media); }
+  lineas(document.getElementById("cSens"), xs, [{ n: "S0 Actual (teléfono)", c: "var(--series-1)", v: s0 }, { n: "S2 Avisos + cercanía", c: "var(--series-2)", v: s2 }]);
+  window.__APS = { s0, s2 };
+}
+main();
+</script>
+</body>
+</html>

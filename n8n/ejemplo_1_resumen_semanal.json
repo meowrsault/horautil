@@ -1,0 +1,316 @@
+{
+  "name": "Ejemplo 1 · Resumen semanal de interconsultas (Secretaría)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Ejemplo 1 · Resumen semanal\nCada lunes junta las interconsultas con más de 30 días sin hora y arma **un solo correo** para la jefatura. **Claude** puede agregar arriba un resumen de 2 líneas (viene apagado).\n\n**Para practicar:** presiona *Execute workflow* y abre **Correo con resumen**.\n\nEl bloque de correo está desactivado: mira el mensaje listo en el bloque anterior.",
+        "height": 250,
+        "width": 460,
+        "color": 4
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000001",
+      "name": "Instrucciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f6f6f6f6-0001-4000-8000-000000000002",
+      "name": "Probar a mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000003",
+      "name": "Cada lunes a las 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Datos inventados. Para usar tu planilla, cambia este bloque por Google Sheets o Microsoft Excel.\nreturn [\n  { caso: 'IC-101', subespecialidad: 'Rodilla / cadera', dias_sin_hora: 45 },\n  { caso: 'IC-102', subespecialidad: 'Columna',          dias_sin_hora: 12 },\n  { caso: 'IC-103', subespecialidad: 'Hombro / mano',    dias_sin_hora: 31 },\n  { caso: 'IC-104', subespecialidad: 'Columna',          dias_sin_hora: 78 },\n  { caso: 'IC-105', subespecialidad: 'Rodilla / cadera', dias_sin_hora: 30 },\n  { caso: 'IC-106', subespecialidad: 'Hombro / mano',    dias_sin_hora: 5 },\n].map(fila => ({ json: fila }));"
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000004",
+      "name": "Planilla de ejemplo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "afafe7fa-7178-449a-95b7-bdb419a55760",
+              "leftValue": "={{ $json.dias_sin_hora }}",
+              "rightValue": 30,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000005",
+      "name": "Más de 30 días",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "708d1f90-7426-47b5-b379-b379a0a165a5",
+              "name": "para",
+              "value": "jefatura@hospital.example",
+              "type": "string"
+            },
+            {
+              "id": "5bc24eda-c446-4a3d-8a70-94bbc5666a92",
+              "name": "asunto",
+              "value": "=Interconsultas con más de 30 días sin hora: {{ $(\"Más de 30 días\").all().length }}",
+              "type": "string"
+            },
+            {
+              "id": "a9d1ba22-afd8-459b-95ee-ae5b4fae26fd",
+              "name": "mensaje",
+              "value": "=Buenos días:\n\nEstas interconsultas llevan más de 30 días sin hora:\n\n{{ $('Más de 30 días').all().map(i => '- ' + i.json.caso + ' (' + i.json.subespecialidad + '): ' + i.json.dias_sin_hora + ' días').join('\\n') }}\n\nCorreo automático del policlínico de Traumatología.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000006",
+      "name": "Armar el correo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        160
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "=Interconsultas con más de 30 días sin hora:\n{{ $('Más de 30 días').all().map(i => '- ' + i.json.caso + ' (' + i.json.subespecialidad + '): ' + i.json.dias_sin_hora + ' días').join('\\n') }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "includeMergedResponse": true,
+          "maxTokens": 3000,
+          "system": "Escribes el resumen inicial de un correo semanal para la jefatura de Traumatología de un hospital chileno.\n\nReglas:\n- Máximo 2 oraciones y 45 palabras, en español claro, sin Markdown.\n- Di cuántas interconsultas son, qué subespecialidad concentra más y cuál es la que lleva más días (con su número de caso).\n- Usa solo los datos de la lista. No inventes causas, recomendaciones ni plazos.\n- No escribas saludo ni despedida."
+        }
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000007",
+      "name": "Claude escribe el resumen",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        880,
+        160
+      ],
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "notes": "Viene apagado. Para encenderlo: credencial de Anthropic (la crea Informática) y clic derecho > Activate. Si falla, el flujo usa la plantilla."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67289d39-990a-4c34-bf82-11c7fc21c598",
+              "name": "para",
+              "value": "={{ $('Armar el correo').first().json.para }}",
+              "type": "string"
+            },
+            {
+              "id": "c3989a59-0455-4535-8057-6467f8f30865",
+              "name": "asunto",
+              "value": "={{ $('Armar el correo').first().json.asunto }}",
+              "type": "string"
+            },
+            {
+              "id": "2f9dc415-b15e-4da4-a134-bde61996a946",
+              "name": "con_ia",
+              "value": "={{ !!($json.merged_response || '').trim() }}",
+              "type": "boolean"
+            },
+            {
+              "id": "1c87b2b3-1f10-447f-930f-461df82fea5f",
+              "name": "mensaje",
+              "value": "={{ ($json.merged_response || '').trim() ? $('Armar el correo').first().json.mensaje.replace('Buenos días:\\n\\n', 'Buenos días:\\n\\n' + $json.merged_response.trim() + '\\n\\n') : $('Armar el correo').first().json.mensaje }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000008",
+      "name": "Correo con resumen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "traumatologia@hospital.example",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mensaje }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f6f6f6f6-0001-4000-8000-000000000009",
+      "name": "Enviar correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        160
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Probar a mano": {
+      "main": [
+        [
+          {
+            "node": "Planilla de ejemplo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada lunes a las 8:00": {
+      "main": [
+        [
+          {
+            "node": "Planilla de ejemplo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planilla de ejemplo": {
+      "main": [
+        [
+          {
+            "node": "Más de 30 días",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Más de 30 días": {
+      "main": [
+        [
+          {
+            "node": "Armar el correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el correo": {
+      "main": [
+        [
+          {
+            "node": "Claude escribe el resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude escribe el resumen": {
+      "main": [
+        [
+          {
+            "node": "Correo con resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correo con resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  },
+  "pinData": {}
+}

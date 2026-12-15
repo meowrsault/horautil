@@ -1,0 +1,186 @@
+{
+  "name": "HSP · Solicitud de ubicación al CESFAM por contacto fallido (prototipo)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contacto-fallido",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Contacto fallido (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "contacto-fallido"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Entrada esperada (sin nombre, RUT ni diagnóstico):\n// { id_cita, id_paciente_interno, comuna, motivo, intentos_llamada, whatsapp_estado, nivel_riesgo, fecha_cita }\n// motivo: 'No Encontrado' | 'Numero Equivocado' | 'No Contactado' | 'Fallecido' | 'Rechaza Temporalmente' | otro\n// whatsapp_estado: 'no_enviado' | 'entregado_sin_respuesta_48h' | 'fallido' | 'respondido'\nconst DIRECTORIO_APS = {\n  // Completar con el correo institucional del encargado de cada CESFAM / comuna (no inventar).\n  'Coquimbo': $env.APS_CORREO_COQUIMBO || 'PENDIENTE',\n  'La Serena': $env.APS_CORREO_LA_SERENA || 'PENDIENTE',\n  'Andacollo': $env.APS_CORREO_ANDACOLLO || 'PENDIENTE',\n  'Vicuña': $env.APS_CORREO_VICUNA || 'PENDIENTE',\n};\nconst out = [];\nfor (const item of $input.all()) {\n  const c = item.json.body ?? item.json;\n  let accion = 'ninguna', plazo_dias = null, razon = '';\n  if (c.motivo === 'Fallecido') { accion = 'egreso_lista'; razon = 'Informado como fallecido: revisar egreso de lista de espera'; }\n  else if (['No Encontrado', 'Numero Equivocado'].includes(c.motivo)) { accion = 'pedir_ubicacion'; plazo_dias = 5; razon = 'Número inexistente o equivocado'; }\n  else if (c.motivo === 'No Contactado' && ['no_enviado'].includes(c.whatsapp_estado)) { accion = 'whatsapp_primero'; razon = 'Intentar canal escrito antes de pedir ayuda al CESFAM'; }\n  else if (c.motivo === 'No Contactado' && ['entregado_sin_respuesta_48h', 'fallido'].includes(c.whatsapp_estado)) { accion = 'pedir_ubicacion'; plazo_dias = c.nivel_riesgo === 'Alto' ? 3 : 5; razon = 'Sin respuesta por teléfono ni WhatsApp'; }\n  else if (c.motivo === 'Rechaza Temporalmente') { accion = 'ofrecer_cambio'; razon = 'Ofrecer CAMBIO de hora por WhatsApp'; }\n  out.push({ json: { ...c, accion, plazo_dias, razon, correo_aps: DIRECTORIO_APS[c.comuna] || 'PENDIENTE', creado: new Date().toISOString(), estado: accion === 'pedir_ubicacion' ? 'Enviada al CESFAM' : 'Cerrada' } });\n}\nreturn out;"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Clasificar caso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [ { "leftValue": "={{ $json.accion }}", "rightValue": "pedir_ubicacion", "operator": { "type": "string", "operation": "equals" } } ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Pedir al CESFAM"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [ { "leftValue": "={{ $json.accion }}", "rightValue": "whatsapp_primero", "operator": { "type": "string", "operation": "equals" } } ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WhatsApp primero"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [ { "leftValue": "={{ $json.accion }}", "rightValue": "egreso_lista", "operator": { "type": "string", "operation": "equals" } } ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Egreso lista"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [ { "leftValue": "={{ $json.accion }}", "rightValue": "ofrecer_cambio", "operator": { "type": "string", "operation": "equals" } } ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ofrecer CAMBIO"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "extra" }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Según acción",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REGISTRO_API_URL }}/solicitudes_ubicacion",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_cita: $json.id_cita, id_paciente_interno: $json.id_paciente_interno, comuna: $json.comuna, motivo: $json.motivo, razon: $json.razon, plazo_dias: $json.plazo_dias, estado: $json.estado, creado: $json.creado }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Registrar solicitud",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 100]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.CORREO_SOME }}",
+        "toEmail": "={{ $json.correo_aps }}",
+        "subject": "=HSP Traumatología · Solicitud de actualización de contacto · caso {{ $json.id_cita }}",
+        "emailFormat": "text",
+        "text": "=Estimado/a encargado/a APS:\n\nEl Policlínico de Traumatología del Hospital San Pablo no ha podido contactar a un paciente de su comuna ({{ $json.comuna }}).\nMotivo: {{ $json.razon }}.\nPlazo sugerido de respuesta: {{ $json.plazo_dias }} días hábiles.\n\nPor favor revise el caso {{ $json.id_cita }} en el sistema con su acceso institucional y registre el teléfono actualizado o el resultado del contacto.\n\nEste correo no contiene datos personales ni clínicos.\nSOME · Hospital San Pablo de Coquimbo",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Avisar al CESFAM",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [960, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BOT_WHATSAPP_URL }}/recordatorio",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_cita: $json.id_cita, plantilla: 'recordatorio_confirmo_anulo_cambio', reintentar_solicitud_en_horas: 48 }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 260]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.CORREO_SOME }}",
+        "toEmail": "={{ $env.CORREO_GESTION_LISTA }}",
+        "subject": "=Revisión de egreso de lista de espera · caso {{ $json.id_cita }}",
+        "emailFormat": "text",
+        "text": "=El Contact Center registró el caso {{ $json.id_cita }} como fallecido. Revisar y, si corresponde, egresar de la lista de espera según protocolo.\nNo se envía mensaje al paciente ni a familiares desde este flujo.",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Avisar a gestión de lista",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BOT_WHATSAPP_URL }}/ofrecer-cambio",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_cita: $json.id_cita, opciones: 3 }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Ofrecer CAMBIO de hora",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 580]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, accion: $('Clasificar caso').item.json.accion }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1200, 300]
+    }
+  ],
+  "connections": {
+    "Contacto fallido (webhook)": { "main": [ [ { "node": "Clasificar caso", "type": "main", "index": 0 } ] ] },
+    "Clasificar caso": { "main": [ [ { "node": "Según acción", "type": "main", "index": 0 } ] ] },
+    "Según acción": {
+      "main": [
+        [ { "node": "Registrar solicitud", "type": "main", "index": 0 } ],
+        [ { "node": "Enviar WhatsApp", "type": "main", "index": 0 } ],
+        [ { "node": "Avisar a gestión de lista", "type": "main", "index": 0 } ],
+        [ { "node": "Ofrecer CAMBIO de hora", "type": "main", "index": 0 } ],
+        [ { "node": "Responder", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Registrar solicitud": { "main": [ [ { "node": "Avisar al CESFAM", "type": "main", "index": 0 } ] ] },
+    "Avisar al CESFAM": { "main": [ [ { "node": "Responder", "type": "main", "index": 0 } ] ] },
+    "Enviar WhatsApp": { "main": [ [ { "node": "Responder", "type": "main", "index": 0 } ] ] },
+    "Avisar a gestión de lista": { "main": [ [ { "node": "Responder", "type": "main", "index": 0 } ] ] },
+    "Ofrecer CAMBIO de hora": { "main": [ [ { "node": "Responder", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

@@ -1,0 +1,185 @@
+{
+  "name": "HSP · Aviso a pacientes desplazados por bloqueo de agenda (prototipo)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bloqueo-agenda",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "c1c2c3d4-0001-4000-8000-000000000001",
+      "name": "Bloqueo registrado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "c1c2c3d4-0001-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Entrada: { id_bloqueo, motivo, registrado, citas: [{ id_cita, fecha_cita, comuna, tiene_whatsapp, telefono_valido }] }\n// Sin nombres, RUT ni diagnósticos: el sistema y el Contact Center resuelven el contacto con el id_cita.\nconst out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body ?? item.json;\n  const reg = new Date(b.registrado ?? Date.now());\n  for (const c of b.citas ?? []) {\n    const horas = (new Date(c.fecha_cita) - reg) / 36e5;\n    let canal;\n    if (c.tiene_whatsapp && c.telefono_valido) canal = 'whatsapp';\n    else if (c.telefono_valido) canal = 'llamada';\n    else if (horas >= 72) canal = 'aps';\n    else canal = 'sin_canal';\n    const vence = new Date(new Date(c.fecha_cita).getTime() - 2 * 36e5).toISOString();\n    out.push({ json: { id_bloqueo: b.id_bloqueo, motivo: b.motivo, id_cita: c.id_cita, comuna: c.comuna, horas_aviso: Math.round(horas), canal, vence_aviso: vence } });\n  }\n}\nreturn out;"
+      },
+      "id": "c1c2c3d4-0002-4000-8000-000000000002",
+      "name": "Separar citas y elegir canal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [ { "leftValue": "={{ $json.canal }}", "rightValue": "whatsapp", "operator": { "type": "string", "operation": "equals" } } ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1c2c3d4-0003-4000-8000-000000000003",
+      "name": "¿Tiene WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BOT_WHATSAPP_URL }}/mensajes",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_cita: $json.id_cita, plantilla: 'bloqueo_agenda', opciones_cambio: 3, recordatorio_horas: 24, si_no_responde: 'encolar_llamada', vence: $json.vence_aviso }) }}",
+        "options": {}
+      },
+      "id": "c1c2c3d4-0004-4000-8000-000000000004",
+      "name": "WhatsApp con 3 horas nuevas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [ { "leftValue": "={{ $json.canal }}", "rightValue": "llamada", "operator": { "type": "string", "operation": "equals" } } ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1c2c3d4-0005-4000-8000-000000000005",
+      "name": "¿Teléfono válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [720, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REGISTRO_API_URL }}/tareas",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tipo: 'aviso_bloqueo', id_cita: $json.id_cita, intentos_max: 3, vence: $json.vence_aviso, prioridad: $json.horas_aviso < 72 ? 'alta' : 'normal' }) }}",
+        "options": {}
+      },
+      "id": "c1c2c3d4-0006-4000-8000-000000000006",
+      "name": "Encolar llamada (Contact Center)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [ { "leftValue": "={{ $json.canal }}", "rightValue": "aps", "operator": { "type": "string", "operation": "equals" } } ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1c2c3d4-0007-4000-8000-000000000007",
+      "name": "¿Hay tiempo para APS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [960, 520]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.UBICACION_CESFAM_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_cita: $json.id_cita, comuna: $json.comuna, motivo: 'bloqueo_sin_telefono', plazo_dias: 3 }) }}",
+        "options": {}
+      },
+      "id": "c1c2c3d4-0008-4000-8000-000000000008",
+      "name": "Pedir ubicación al CESFAM (flujo 1)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 440]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.CORREO_SOME }}",
+        "toEmail": "={{ $env.CORREO_SOME }}",
+        "subject": "=Bloqueo {{ $json.id_bloqueo }}: cita {{ $json.id_cita }} sin canal de aviso",
+        "emailFormat": "text",
+        "text": "=La cita {{ $json.id_cita }} queda sin médico en {{ $json.horas_aviso }} horas y el paciente no tiene teléfono válido. No alcanza a pedir ayuda al CESFAM: revisar si se puede atender con otro profesional ese día.",
+        "options": {}
+      },
+      "id": "c1c2c3d4-0009-4000-8000-000000000009",
+      "name": "Alerta al SOME: sin canal",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1200, 620]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen del bloqueo para la jefatura: cuántas citas afecta y con cuánta anticipación se registró.\nconst it = $input.all().map(i => i.json);\nif (!it.length) return [];\nconst minH = Math.min(...it.map(x => x.horas_aviso));\nconst porCanal = {};\nfor (const x of it) porCanal[x.canal] = (porCanal[x.canal] ?? 0) + 1;\nreturn [{ json: { id_bloqueo: it[0].id_bloqueo, motivo: it[0].motivo, citas: it.length, dias_aviso: Math.floor(minH / 24), cumple_7_dias: minH >= 7 * 24, por_canal: JSON.stringify(porCanal) } }];"
+      },
+      "id": "c1c2c3d4-0010-4000-8000-000000000010",
+      "name": "Resumen del bloqueo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 620]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [ { "leftValue": "={{ $json.cumple_7_dias }}", "rightValue": false, "operator": { "type": "boolean", "operation": "false", "singleValue": true } } ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1c2c3d4-0011-4000-8000-000000000011",
+      "name": "¿Registrado con < 7 días?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [720, 620]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.CORREO_SOME }}",
+        "toEmail": "={{ $env.CORREO_JEFATURA_SOME }}",
+        "subject": "=Bloqueo {{ $json.id_bloqueo }} registrado con {{ $json.dias_aviso }} días: {{ $json.citas }} pacientes afectados",
+        "emailFormat": "text",
+        "text": "=Motivo: {{ $json.motivo }}. Se registró con {{ $json.dias_aviso }} días de anticipación (política propuesta: 7 días o más). Pacientes por canal de aviso: {{ $json.por_canal }}.",
+        "options": {}
+      },
+      "id": "c1c2c3d4-0012-4000-8000-000000000012",
+      "name": "Avisar a jefatura SOME",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [960, 720]
+    }
+  ],
+  "connections": {
+    "Bloqueo registrado": { "main": [ [ { "node": "Separar citas y elegir canal", "type": "main", "index": 0 } ] ] },
+    "Separar citas y elegir canal": { "main": [ [ { "node": "¿Tiene WhatsApp?", "type": "main", "index": 0 }, { "node": "Resumen del bloqueo", "type": "main", "index": 0 } ] ] },
+    "¿Tiene WhatsApp?": { "main": [ [ { "node": "WhatsApp con 3 horas nuevas", "type": "main", "index": 0 } ], [ { "node": "¿Teléfono válido?", "type": "main", "index": 0 } ] ] },
+    "¿Teléfono válido?": { "main": [ [ { "node": "Encolar llamada (Contact Center)", "type": "main", "index": 0 } ], [ { "node": "¿Hay tiempo para APS?", "type": "main", "index": 0 } ] ] },
+    "¿Hay tiempo para APS?": { "main": [ [ { "node": "Pedir ubicación al CESFAM (flujo 1)", "type": "main", "index": 0 } ], [ { "node": "Alerta al SOME: sin canal", "type": "main", "index": 0 } ] ] },
+    "Resumen del bloqueo": { "main": [ [ { "node": "¿Registrado con < 7 días?", "type": "main", "index": 0 } ] ] },
+    "¿Registrado con < 7 días?": { "main": [ [ { "node": "Avisar a jefatura SOME", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

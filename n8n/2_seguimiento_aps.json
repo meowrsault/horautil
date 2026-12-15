@@ -1,0 +1,89 @@
+{
+  "name": "HSP · Seguimiento de solicitudes al CESFAM (prototipo)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "0 8 * * 1-5" } ] }
+      },
+      "id": "b1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Cada día hábil 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.REGISTRO_API_URL }}/solicitudes_ubicacion?estado=Enviada%20al%20CESFAM",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Traer solicitudes abiertas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calcula días hábiles abiertos y decide: recordar al CESFAM (> plazo) o escalar al SOME (> 2 × plazo).\nconst habiles = (desde, hasta) => { let n = 0; const d = new Date(desde); while (d < hasta) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w !== 0 && w !== 6) n++; } return n; };\nconst hoy = new Date();\nconst out = [];\nfor (const item of $input.all()) {\n  const lista = Array.isArray(item.json) ? item.json : (item.json.data ?? [item.json]);\n  for (const c of lista) {\n    const dias = habiles(c.creado, hoy);\n    const plazo = c.plazo_dias ?? 5;\n    let paso = null;\n    if (dias > 2 * plazo) paso = 'escalar_some';\n    else if (dias > plazo) paso = 'recordar_aps';\n    if (paso) out.push({ json: { ...c, dias_abiertos: dias, paso } });\n  }\n}\nreturn out;"
+      },
+      "id": "b1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Revisar plazos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [ { "leftValue": "={{ $json.paso }}", "rightValue": "escalar_some", "operator": { "type": "string", "operation": "equals" } } ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0004-4000-8000-000000000004",
+      "name": "¿Escalar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.CORREO_SOME }}",
+        "toEmail": "={{ $env.CORREO_JEFATURA_SOME }}",
+        "subject": "=Solicitud de ubicación sin respuesta · caso {{ $json.id_cita }} · {{ $json.dias_abiertos }} días hábiles",
+        "emailFormat": "text",
+        "text": "=El caso {{ $json.id_cita }} ({{ $json.comuna }}) lleva {{ $json.dias_abiertos }} días hábiles sin respuesta de APS. Revisar por canal directo con la comuna.",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Escalar a jefatura SOME",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [960, 200]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.CORREO_SOME }}",
+        "toEmail": "={{ $json.correo_aps }}",
+        "subject": "=Recordatorio · actualización de contacto pendiente · caso {{ $json.id_cita }}",
+        "emailFormat": "text",
+        "text": "=Recordatorio: el caso {{ $json.id_cita }} sigue pendiente ({{ $json.dias_abiertos }} días hábiles). Por favor registre el resultado en el sistema. Este correo no contiene datos personales ni clínicos.",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Recordar al CESFAM",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [960, 400]
+    }
+  ],
+  "connections": {
+    "Cada día hábil 08:00": { "main": [ [ { "node": "Traer solicitudes abiertas", "type": "main", "index": 0 } ] ] },
+    "Traer solicitudes abiertas": { "main": [ [ { "node": "Revisar plazos", "type": "main", "index": 0 } ] ] },
+    "Revisar plazos": { "main": [ [ { "node": "¿Escalar?", "type": "main", "index": 0 } ] ] },
+    "¿Escalar?": { "main": [ [ { "node": "Escalar a jefatura SOME", "type": "main", "index": 0 } ], [ { "node": "Recordar al CESFAM", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puntaje de riesgo de inasistencia · Traumatología HSP</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --series-2: #f47230; --neutral: #9c9c9c;
+    --div-neg: #2370cd; --div-pos: #ec4647; --tag-real: #006c10;
+    --t-alto: #dc3c3d; --t-medio: #fbb315; --t-bajo: #0aac23;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --series-1: #338ced; --series-2: #e76624; --div-neg: #338ced; --div-pos: #eb6263; --tag-real: #53c556;
+    }
+  }
+  * { box-sizing: border-box; } body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--text-primary); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; padding: 24px; font-size: 13px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 0 0 2px; }
+  .sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 10px; }
+  .banner { border: 1px solid var(--border); background: var(--surface-1); padding: 10px 14px; border-radius: 8px; margin: 12px 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .full { grid-column: 1 / -1; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .tile .lbl { font-size: 12px; color: var(--text-secondary); } .tile .val { font-size: 26px; font-weight: 600; margin: 4px 0; } .tile .det { font-size: 12px; color: var(--text-secondary); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 7px; border-bottom: 1px solid var(--grid); text-align: right; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+  #tPuntos td:nth-child(5) { white-space: nowrap; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 6px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .legend i.ln { height: 2px; width: 14px; vertical-align: 3px; }
+  svg text { font-family: inherit; } .card svg { max-width: 560px; display: block; }
+  .tier { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+  .tier b { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 10; }
+  .calc select { font: inherit; padding: 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); width: 100%; }
+  .calc label { display: block; font-size: 12px; color: var(--text-secondary); margin: 6px 0 2px; }
+  .calc .res { font-size: 22px; font-weight: 700; margin-top: 10px; }
+  .msg { font-size: 19px; line-height: 1.45; margin: 4px 0 6px; max-width: 860px; }
+  .msg b { color: var(--series-1); }
+  .nota { font-size: 12px; color: var(--text-secondary); margin: 0 0 18px; }
+  details.mas { margin-top: 18px; }
+  details.mas > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); list-style: none; }
+  details.mas > summary::-webkit-details-marker { display: none; }
+  details.mas > summary::before { content: "▸ "; color: var(--text-secondary); }
+  details.mas[open] > summary::before { content: "▾ "; }
+  details.mas > .cuerpo { margin-top: 14px; }
+  #calc { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 12px; }
+  @media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <h1>¿Quién tiene más riesgo de no venir?</h1>
+  <p class="msg" id="msg">Calculando…</p>
+  <p class="nota">Modelo con 4.699 citas reales jun–ago 2026, probado en agosto (un mes que el modelo no vio). Solo datos agregados.</p>
+  <div class="grid">
+    <div class="card">
+      <h2>Niveles de riesgo y qué hacer</h2>
+      <p class="sub">Cada cita recibe un nivel. El SOME parte por las rojas.</p>
+      <div id="tNiveles"></div>
+    </div>
+    <div class="card">
+      <h2>Llamar a pocos y cubrir muchas inasistencias</h2>
+      <p class="sub">Contactando al X % de citas de mayor riesgo, ¿qué % de las inasistencias se cubre?</p>
+      <div class="legend"><span><i class="ln" style="background:var(--series-1)"></i>Con el puntaje</span><span><i class="ln" style="background:var(--series-2)"></i>Solo días desde la confirmación</span><span><i class="ln" style="background:var(--neutral)"></i>Al azar</span></div>
+      <div id="cCaptura"></div>
+    </div>
+    <div class="card calc full">
+      <h2>Prueba una cita</h2>
+      <p class="sub">Elige las características y mira su nivel.</p>
+      <div id="calc"></div>
+      <div class="res" id="calcRes"></div>
+      <div class="sub" id="calcAcc"></div>
+    </div>
+  </div>
+  <details class="mas"><summary>Ver detalle técnico: precisión del modelo, calibración y tabla de puntos</summary><div class="cuerpo">
+  <div class="banner"><b>DATOS REALES, AGREGADOS.</b> 4.699 citas atendidas o perdidas del Reporte NSP de Traumatología. Regresión logística: entrenamiento junio–julio, validación agosto. Las variables están agrupadas y no incluyen identificadores, nombres de profesionales ni fechas exactas. "Inasistencias previas" solo cuenta citas anteriores dentro del mismo trimestre.</div>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid">
+    <div class="card">
+      <h2>Calibración: riesgo predicho vs. observado</h2>
+      <p class="sub">Agosto, por quintil de riesgo. Si las barras se parecen, las probabilidades del modelo son confiables.</p>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Observado</span><span><i style="background:var(--series-2)"></i>Predicho</span></div>
+      <div id="cCalib"></div>
+    </div>
+    <div class="card full">
+      <h2>Tabla de puntos</h2>
+      <p class="sub">Puntos = 10 × efecto en log-odds respecto a la categoría de referencia (0). OR = razón de chances con IC 95 %. Entrenado con junio–julio. En gris: efecto no significativo (el IC cruza 1).</p>
+      <div id="tPuntos"></div>
+    </div>
+  </div>
+  </div></details>
+</div></div>
+<div id="tip"></div>
+<script>
+const fmt = (x, d = 0) => isNaN(x) ? "–" : x.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pc = (x, d = 0) => fmt(100 * x, d) + " %";
+const tip = document.getElementById("tip");
+function bindTips(root) { root.querySelectorAll("[data-tip]").forEach(el => { el.addEventListener("mousemove", e => { tip.innerHTML = el.dataset.tip; tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }); el.addEventListener("mouseleave", () => tip.style.display = "none"); }); }
+
+// Variables: [columna, etiqueta, referencia, orden de categorías, agrupación opcional]
+const SPEC = [
+  ["dias_conf", "Días desde la confirmación hasta la cita", "0-7", ["0-7", "8-14", "15-21", "22-28", "29+", "sin fecha"]],
+  ["nsp_previas", "Inasistencias previas (trimestre)", "0", ["0", "1+"], v => v === "0" ? "0" : "1+"],
+  ["bloque_hora", "Horario de la cita", "10-12", ["08-10", "10-12", "12-14", "14-16", "16-18"]],
+  ["tipo", "Tipo de atención", "Repetida / control", ["Repetida / control", "Control post-operatorio", "Nueva", "Urgencia", "GES", "Otros"]],
+  ["edad_grupo", "Edad", "45-59", ["<18", "18-29", "30-44", "45-59", "60-74", "75+"]],
+  ["comuna_grupo", "Comuna", "Coquimbo", ["Coquimbo", "La Serena", "Elqui rural", "Limarí, Choapa y otras"], v => ["Limarí", "Choapa", "Otras"].includes(v) ? "Limarí, Choapa y otras" : v],
+  ["sexo", "Sexo", "Mujer", ["Mujer", "Hombre / otro"], v => v === "Mujer" ? "Mujer" : "Hombre / otro"],
+];
+// Nota: se probó agregar el día de la semana; no mejora la validación en agosto (AUC 0,604 vs 0,607) y se descartó.
+const DIAS = { "1": "Lunes", "2": "Martes", "3": "Miércoles", "4": "Jueves", "5": "Viernes" };
+const lbl = (col, v) => col === "dia_semana" ? DIAS[v] || v : col === "nsp_previas" ? (v === "0" ? "Ninguna" : "1 o más") : col === "dias_conf" && v !== "sin fecha" ? v + " días" : col === "bloque_hora" ? v.replace("-", ":00–") + ":00" : col === "edad_grupo" && v !== "<18" && v !== "75+" ? v + " años" : v;
+
+function columnas(spec) { const cols = [["Intercepto", null, null]]; for (const [c, , ref, cats] of spec) for (const k of cats) if (k !== ref) cols.push([c, k]); return cols; }
+function fila(r, spec, cols) {
+  const x = new Float64Array(cols.length); x[0] = 1;
+  const val = {}; for (const s of spec) val[s[0]] = s[4] ? s[4](r[s[0]]) : r[s[0]];
+  for (let j = 1; j < cols.length; j++) if (val[cols[j][0]] === cols[j][1]) x[j] = 1;
+  return x;
+}
+function resolver(A, b) { // Gauss-Jordan con pivoteo; devuelve [solución, inversa]
+  const n = b.length, M = A.map((row, i) => [...row, b[i], ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c]; for (let k = 0; k < M[c].length; k++) M[c][k] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let k = 0; k < M[r].length; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return [M.map(r => r[n]), M.map(r => r.slice(n + 1))];
+}
+function ajustar(X, y, lambda = 1) { // Newton-Raphson con penalización L2 suave (no al intercepto)
+  const p = X[0].length; let b = new Array(p).fill(0); let inv = null;
+  for (let it = 0; it < 30; it++) {
+    const g = new Array(p).fill(0), H = Array.from({ length: p }, () => new Array(p).fill(0));
+    for (let i = 0; i < X.length; i++) {
+      const x = X[i]; let z = 0; for (let j = 0; j < p; j++) z += x[j] * b[j];
+      const mu = 1 / (1 + Math.exp(-z)), w = mu * (1 - mu);
+      for (let j = 0; j < p; j++) { if (!x[j]) continue; g[j] += (y[i] - mu) * x[j]; for (let k = 0; k < p; k++) if (x[k]) H[j][k] += w * x[j] * x[k]; }
+    }
+    for (let j = 1; j < p; j++) { g[j] -= lambda * b[j]; H[j][j] += lambda; }
+    const [d, Hi] = resolver(H, g); inv = Hi;
+    let mx = 0; for (let j = 0; j < p; j++) { b[j] += d[j]; mx = Math.max(mx, Math.abs(d[j])); }
+    if (mx < 1e-8) break;
+  }
+  return { b, se: inv.map((r, j) => Math.sqrt(r[j])) };
+}
+const predecir = (m, x) => { let z = 0; for (let j = 0; j < x.length; j++) z += x[j] * m.b[j]; return 1 / (1 + Math.exp(-z)); };
+function auc(p, y) {
+  const idx = p.map((v, i) => i).sort((a, b) => p[a] - p[b]); let rank = 0, sumPos = 0, nPos = 0, i = 0;
+  while (i < idx.length) { let j = i; while (j + 1 < idx.length && p[idx[j + 1]] === p[idx[i]]) j++; const r = (i + j + 2) / 2; for (let k = i; k <= j; k++) if (y[idx[k]]) { sumPos += r; nPos++; } i = j + 1; }
+  const nNeg = y.length - nPos; return (sumPos - nPos * (nPos + 1) / 2) / (nPos * nNeg);
+}
+function captura(p, y) { const idx = p.map((v, i) => i).sort((a, b) => p[b] - p[a]); const tot = y.reduce((a, b) => a + b, 0); const pts = [[0, 0]]; let c = 0; idx.forEach((k, i) => { c += y[k]; pts.push([(i + 1) / idx.length, c / tot]); }); return pts; }
+const capturaEn = (pts, f) => pts[Math.round(f * (pts.length - 1))][1];
+
+// ---- gráficos ----
+function lineChart(el, series, o) {
+  const W = 500, H = 300, m = { l: 46, r: 14, t: 14, b: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const x = v => m.l + v * iw, y = v => m.t + ih - v * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${o.aria}">`;
+  for (let i = 0; i <= 4; i++) { const v = i / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i ? "grid" : "axis"})"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${fmt(v * 100)}%</text><text x="${x(v)}" y="${m.t + ih + 16}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${fmt(v * 100)}%</text>`; }
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">% de citas contactadas (de mayor a menor riesgo)</text>`;
+  for (const se of series) { const step = Math.max(1, Math.floor(se.pts.length / 200)); const d = se.pts.filter((_, i) => i % step === 0 || i === se.pts.length - 1).map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(""); s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" ${se.dash ? 'stroke-dasharray="5 4"' : ""}/>`; }
+  s += `<line id="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--axis)" style="display:none"/>`;
+  for (const [f] of o.marcas) { const v = capturaEn(series[0].pts, f); s += `<circle cx="${x(f)}" cy="${y(v)}" r="4.5" fill="${series[0].color}" stroke="var(--surface-1)" stroke-width="2"/><text x="${x(f) + 7}" y="${y(v) + 14}" font-size="11" fill="var(--text-primary)">${pc(v)} con el ${pc(f)}</text>`; }
+  s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/></svg>`;
+  el.innerHTML = s;
+  const svg = el.querySelector("svg"), hit = el.querySelector("#hit"), xh = el.querySelector("#xh");
+  hit.addEventListener("mousemove", e => { const r = svg.getBoundingClientRect(); const fx = Math.min(1, Math.max(0, ((e.clientX - r.left) / r.width * W - m.l) / iw)); xh.setAttribute("x1", x(fx)); xh.setAttribute("x2", x(fx)); xh.style.display = ""; tip.innerHTML = `<b>Contactando al ${pc(fx)} de mayor riesgo</b><br>` + series.map(se => `${se.name}: ${pc(capturaEn(se.pts, fx))} de las inasistencias`).join("<br>"); tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; });
+  hit.addEventListener("mouseleave", () => { xh.style.display = "none"; tip.style.display = "none"; });
+}
+function barras(el, cats, series, o) {
+  const W = 500, H = 270, m = { l: 46, r: 10, t: 18, b: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maxV = o.yMax, y = v => m.t + ih - (v / maxV) * ih, gw = iw / cats.length, bw = Math.min(40, (gw * 0.75) / series.length - 2);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${o.aria}">`;
+  for (let i = 0; i <= 4; i++) { const v = maxV / 4 * i; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i ? "grid" : "axis"})"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${fmt(v * 100)}%</text>`; }
+  cats.forEach((c, ci) => { const gx = m.l + ci * gw + (gw - (bw + 2) * series.length + 2) / 2; series.forEach((se, si) => { const v = se.values[ci], bx = gx + si * (bw + 2), yy = y(v), h = m.t + ih - yy, r = Math.min(4, h); s += `<path d="M${bx},${m.t + ih} V${yy + r} Q${bx},${yy} ${bx + r},${yy} H${bx + bw - r} Q${bx + bw},${yy} ${bx + bw},${yy + r} V${m.t + ih} Z" fill="${se.color}" data-tip="<b>${c}</b><br>${se.name}: ${pc(v, 1)}"/><text x="${bx + bw / 2}" y="${yy - 5}" text-anchor="middle" font-size="10" fill="var(--text-primary)">${pc(v)}</text>`; }); s += `<text x="${m.l + ci * gw + gw / 2}" y="${m.t + ih + 16}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${c}</text>`; });
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Quintil de riesgo predicho (Q1 = menor)</text></svg>`;
+  el.innerHTML = s; bindTips(el);
+}
+
+// Calcula todo desde la tabla de citas (solo local) y devuelve únicamente agregados.
+function calcular(rows) {
+  const train = rows.filter(r => r.mes === "6" || r.mes === "7"), test = rows.filter(r => r.mes === "8");
+  const cols = columnas(SPEC);
+  const Xtr = train.map(r => fila(r, SPEC, cols)), ytr = train.map(r => +r.nsp);
+  const Xte = test.map(r => fila(r, SPEC, cols)), yte = test.map(r => +r.nsp);
+  const mod = ajustar(Xtr, ytr, 1);
+  const pte = Xte.map(x => predecir(mod, x)), ptr = Xtr.map(x => predecir(mod, x));
+  const SPEC1 = [SPEC[0]], cols1 = columnas(SPEC1);
+  const mod1 = ajustar(train.map(r => fila(r, SPEC1, cols1)), ytr, 1);
+  const pte1 = test.map(r => predecir(mod1, fila(r, SPEC1, cols1)));
+  const muestra = pts => Array.from({ length: 201 }, (_, i) => [i / 200, capturaEn(pts, i / 200)]);
+  const s = [...ptr].sort((a, b) => b - a), cAlto = s[Math.floor(0.2 * s.length)], cMedio = s[Math.floor(0.5 * s.length)];
+  const nivel = p => p >= cAlto ? "Alto" : p >= cMedio ? "Medio" : "Bajo";
+  const totN = yte.reduce((a, b) => a + b, 0);
+  const niv = ["Alto", "Medio", "Bajo"].map(n => { const ii = pte.map((p, i) => i).filter(i => nivel(pte[i]) === n); const k = ii.reduce((a, i) => a + yte[i], 0); return { n, citas: ii.length, nsp: k, tasa: k / ii.length, captura: k / totN }; });
+  const ord = pte.map((p, i) => i).sort((a, b) => pte[a] - pte[b]), obs = [], pre = [];
+  for (let k = 0; k < 5; k++) { const ii = ord.slice(Math.floor(k * ord.length / 5), Math.floor((k + 1) * ord.length / 5)); obs.push(ii.reduce((a, i) => a + yte[i], 0) / ii.length); pre.push(ii.reduce((a, i) => a + pte[i], 0) / ii.length); }
+  const cat = {};
+  for (const [c, , , cats, agr] of SPEC) for (const k of cats) { const sub = train.filter(r => (agr ? agr(r[c]) : r[c]) === k); cat[c + "|" + k] = [sub.length, sub.reduce((a, r) => a + +r.nsp, 0) / sub.length]; }
+  return { fuente: "Reporte NSP Traumatología jun–ago 2026, solo agregados", nTrain: train.length, nTest: test.length, cols, b: mod.b, se: mod.se,
+    aucM: auc(pte, yte), aucB: auc(pte1, yte), aucTr: auc(ptr, ytr), brier: pte.reduce((a, p, i) => a + (p - yte[i]) ** 2, 0) / pte.length,
+    cap: muestra(captura(pte, yte)), cap1: muestra(captura(pte1, yte)), obs, pre, niv, cAlto, cMedio, totN, cat };
+}
+
+function pintar(R) {
+  const mod = { b: R.b, se: R.se }, cols = R.cols, cAlto = R.cAlto, cMedio = R.cMedio, niv = R.niv, alto = niv[0], totN = R.totN, nTest = R.nTest;
+  const nivel = p => p >= cAlto ? "Alto" : p >= cMedio ? "Medio" : "Bajo";
+  document.getElementById("tiles").innerHTML = [
+    ["Capacidad de ordenar (AUC, agosto)", fmt(R.aucM, 2), `0,5 = azar · 1 = perfecto. Solo días de confirmación: ${fmt(R.aucB, 2)} · entrenamiento: ${fmt(R.aucTr, 2)}`],
+    ["Nivel alto: inasistencia", pc(alto.tasa), `vs ${pc(totN / nTest)} promedio de agosto · ${fmt(alto.citas)} citas`],
+    ["Nivel alto: captura", pc(alto.captura), `de las inasistencias de agosto, contactando al ${pc(alto.citas / nTest)} de las citas`],
+    ["Contacto focalizado", `${fmt(alto.citas / 22, 0)} / día`, `citas de nivel alto por día hábil en agosto (~22 días). Hoy el Contact Center hace ~13 gestiones/día (817 en el trimestre)`],
+  ].map(([l, v, d]) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div><div class="det">${d}</div></div>`).join("");
+  document.getElementById("msg").innerHTML = `Llamando solo al <b>${pc(alto.citas / nTest)} de las citas</b> (nivel alto) se cubre el <b>${pc(alto.captura)} de las inasistencias</b>. En ese grupo falta ${pc(alto.tasa)} de los pacientes, frente a ${pc(totN / nTest)} en promedio.`;
+  lineChart(document.getElementById("cCaptura"), [{ name: "Modelo completo", color: "var(--series-1)", pts: R.cap }, { name: "Solo días desde confirmación", color: "var(--series-2)", pts: R.cap1 }, { name: "Al azar", color: "var(--neutral)", pts: [[0, 0], [1, 1]], dash: true }], { aria: "Curva de captura de inasistencias", marcas: [[0.2], [0.5]] });
+  barras(document.getElementById("cCalib"), ["Q1", "Q2", "Q3", "Q4", "Q5"], [{ name: "Observado", color: "var(--series-1)", values: R.obs }, { name: "Predicho", color: "var(--series-2)", values: R.pre }], { yMax: 0.4, aria: "Calibración por quintil" });
+  const maxPts = Math.max(...mod.b.slice(1).map(v => Math.abs(v * 10)));
+  let t = `<table><thead><tr><th>Variable</th><th>Categoría</th><th>n (entren.)</th><th>% inasist. observado</th><th>OR [IC 95 %]</th><th>Puntos</th><th style="width:180px"></th></tr></thead><tbody>`;
+  for (const [c, nombre, ref, cats] of SPEC) {
+    cats.forEach((k, ki) => {
+      const [n, tasa] = R.cat[c + "|" + k] || [0, NaN];
+      const j = cols.findIndex(cc => cc[0] === c && cc[1] === k);
+      let or = "ref.", pts = 0, sig = true;
+      if (j > 0) { const b = mod.b[j], se = mod.se[j]; pts = Math.round(b * 10); sig = Math.abs(b / se) > 1.96; or = `${fmt(Math.exp(b), 2)} [${fmt(Math.exp(b - 1.96 * se), 2)}–${fmt(Math.exp(b + 1.96 * se), 2)}]`; }
+      const w = Math.abs(pts) / maxPts * 80, col = pts > 0 ? "var(--div-pos)" : "var(--div-neg)";
+      const bar = `<svg width="170" height="14" viewBox="0 0 170 14"><line x1="85" x2="85" y1="0" y2="14" stroke="var(--axis)"/>${pts ? `<rect x="${pts > 0 ? 85 : 85 - w}" y="2" width="${w}" height="10" rx="2" fill="${col}" opacity="${sig ? 1 : 0.35}"/>` : ""}</svg>`;
+      t += `<tr style="${sig ? "" : "color:var(--text-secondary)"}"><td>${ki === 0 ? `<b>${nombre}</b>` : ""}</td><td>${lbl(c, k)}</td><td>${fmt(n)}</td><td>${tasa == null || isNaN(tasa) ? "–" : pc(tasa, 1)}</td><td>${or}</td><td><b>${pts > 0 ? "+" : ""}${pts}</b></td><td>${bar}</td></tr>`;
+    });
+  }
+  t += `</tbody></table><p class="sub" style="margin-top:8px">Puntaje base (intercepto): ${Math.round(mod.b[0] * 10)}. Probabilidad = 1 / (1 + e^(−puntaje/10)). Rojo = más riesgo; verde = menos riesgo que la referencia.</p>`;
+  document.getElementById("tPuntos").innerHTML = t;
+  const accion = { Alto: "Llamada humana + WhatsApp desde 3 semanas antes. Pre-alerta a la lista de disponibles cercanos (módulo Cercanía).", Medio: "WhatsApp 3, 2 y 1 semana antes, y el día anterior.", Bajo: "Los mismos avisos por WhatsApp, sin llamada." };
+  const tcol = { Alto: "var(--t-alto)", Medio: "var(--t-medio)", Bajo: "var(--t-bajo)" };
+  document.getElementById("tNiveles").innerHTML = `<table><thead><tr><th>Nivel</th><th>Acción sugerida</th><th>Citas ago.</th><th>Inasist.</th><th>Tasa</th><th>Captura</th></tr></thead><tbody>${niv.map(x => `<tr><td><span class="tier"><b style="background:${tcol[x.n]}"></b>${x.n}</span><br><span style="color:var(--text-secondary);font-size:11px">${x.n === "Alto" ? "≥ " + pc(cAlto, 1) : x.n === "Medio" ? pc(cMedio, 1) + "–" + pc(cAlto, 1) : "< " + pc(cMedio, 1)}</span></td><td style="text-align:left;white-space:normal;max-width:220px">${accion[x.n]}</td><td>${fmt(x.citas)}</td><td>${fmt(x.nsp)}</td><td>${pc(x.tasa, 1)}</td><td>${pc(x.captura)}</td></tr>`).join("")}</tbody></table>`;
+  const calc = document.getElementById("calc");
+  calc.innerHTML = SPEC.map(([c, nombre, ref, cats]) => `<div><label>${nombre}</label><select data-c="${c}">${cats.map(k => `<option value="${k}" ${k === ref ? "selected" : ""}>${lbl(c, k)}</option>`).join("")}</select></div>`).join("");
+  const upd = () => { const r = {}; calc.querySelectorAll("select").forEach(sl => r[sl.dataset.c] = sl.value); const SP = SPEC.map(s => [s[0], s[1], s[2], s[3]]); const x = fila(r, SP, cols); const p = predecir(mod, x); const pts = Math.round(mod.b.reduce((a, b, j) => a + b * x[j], 0) * 10); const n = nivel(p); document.getElementById("calcRes").innerHTML = `<span class="tier"><b style="background:${tcol[n]}"></b>${n}</span> · ${pc(p, 1)} · ${pts} pts`; document.getElementById("calcAcc").textContent = accion[n]; };
+  calc.querySelectorAll("select").forEach(sl => sl.onchange = upd); upd();
+}
+
+// Primero intenta la tabla de citas (solo existe en el equipo local); si no está, usa los agregados publicados.
+async function main() {
+  let R = null;
+  try {
+    const r = await fetch("datos/variables_nsp.tsv"); if (!r.ok) throw 0;
+    const [head, ...lines] = (await r.text()).trim().split(/\r?\n/); const H = head.split("\t");
+    R = calcular(lines.map(l => { const v = l.split("\t"), o = {}; H.forEach((h, i) => o[h] = v[i]); return o; }));
+    await fetch("/save?name=riesgo_agregado.json&bom=0", { method: "POST", body: JSON.stringify(R) }).catch(() => {});
+  } catch { R = await (await fetch("datos/riesgo_agregado.json")).json(); }
+  pintar(R);
+  window.__RIESGO = R;
+}
+main();
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recordatorios automáticos · HoraÚtil</title>
+<meta name="claude:search" content="Recordatorios automáticos que corren solos con un Excel de prueba: avisa desde 3 semanas antes, cada semana y el día anterior, reconoce respuestas como ANULO o CANCELO, detecta horas anuladas o personas sin contacto y ofrece la hora a quienes alcanzan a llegar, con mapa de cobertura, pruebas y descarga de resultados. Pacientes ficticios.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="tema.css">
+<style>
+  :root { color-scheme: light dark; --ok: light-dark(#1f8455, #2fc493); --okbg: light-dark(#e2f3ea, #0f3a33); --mid: light-dark(#8f5600, #f5b43a); --midbg: light-dark(#f8eed9, #3d3012); --bad: light-dark(#a83a2c, #ff7d9c); --badbg: light-dark(#f8e8e3, #42182a); }
+  :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+  * { box-sizing: border-box; min-width: 0 }
+  html, body { margin: 0; height: 100%; }
+  .viz-root.viz-root { height: 100vh; display: flex; flex-direction: column; font-size: 14px; }
+  .viz-root h1 { font-size: 22px; margin: 0; animation: none; } .viz-root h2 { font-size: 15.5px; margin: 0; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 12px 16px 10px; border-bottom: 1px solid var(--border); }
+  .reloj { font: 600 20px Manrope, sans-serif; font-variant-numeric: tabular-nums; } .reloj small { display: block; font: 500 12.5px Manrope, sans-serif; color: var(--text-secondary); }
+  .ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+  button, select { font: inherit; font-family: inherit; min-height: 36px; padding: 5px 13px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; border-radius: 999px; }
+  button:hover { border-color: var(--series-1); } button:focus-visible, select:focus-visible, input:focus-visible, tr:focus-visible { outline: 2px solid var(--res); outline-offset: 1px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .tabs { display: flex; gap: 4px; padding: 8px 16px 0; flex-wrap: wrap; align-items: center; } .tabs button { border-color: transparent; background: transparent; font-weight: 600; color: var(--text-secondary); }
+  .tabs button[aria-selected=true] { background: var(--accent-bg); color: var(--text-primary); }
+  .kpis { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); } .kpis b { font: 600 17px Manrope, sans-serif; color: var(--text-primary); margin-right: 4px; }
+  .vista { flex: 1; min-height: 0; padding: 10px 16px 14px; display: none; overflow: auto; } .vista.on { display: block; }
+  #vVivo.on { display: grid; grid-template-columns: minmax(270px, 1fr) 320px minmax(340px, 1.5fr); gap: 12px; overflow: hidden; }
+  .col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+  .cab { padding: 11px 14px 9px; border-bottom: 1px solid var(--border); } .cab p { margin: 2px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.4; }
+  .scroll { overflow: auto; flex: 1; min-height: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; } th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; } th { position: sticky; top: 0; background: var(--surface-1); color: var(--text-secondary); z-index: 1; }
+  tbody tr[data-id] { cursor: pointer; } tbody tr[data-id]:hover { background: var(--tint); } tbody tr.sel { background: var(--accent-bg); }
+  td small { color: var(--text-secondary); display: block; font-size: 12.5px; }
+  .chip { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 600; background: var(--tint); color: var(--text-secondary); white-space: nowrap; } .chip.ok { background: var(--okbg); color: var(--ok); } .chip.mid { background: var(--midbg); color: var(--mid); } .chip.bad { background: var(--badbg); color: var(--bad); } .chip.az { background: var(--accent-bg); color: var(--series-1); }
+  #tCitas .chip { white-space: normal; border-radius: 10px; }
+  .escribir { display: flex; gap: 8px; padding: 0 12px 12px; } .escribir[hidden] { display: none; } .escribir input { flex: 1; min-width: 0; font: inherit; padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface-1); color: inherit; }
+  .vivo { margin: 10px 16px 0; padding: 8px 14px; border-radius: 12px; background: var(--okbg); font-size: 13.5px; display: flex; gap: 10px; align-items: center; } .vivo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; animation: pulso 1.4s infinite; } .vivo.off { background: var(--midbg); } .vivo.off::before { background: var(--mid); animation: none; } @keyframes pulso { 50% { opacity: .25; } }
+  /* teléfono */
+  .fono .cab { background: #161617; color: #fff; } .fono .cab p { color: #bebdb8; } .fono .cab h2 { color: #fff; }
+  #chat { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: var(--tint); display: flex; flex-direction: column; gap: 8px; }
+  .b { max-width: 88%; padding: 8px 11px; border-radius: 14px; font-size: 14px; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; } .b time { display: block; font-size: 11.5px; opacity: .75; margin-top: 3px; text-align: right; }
+  .b.sis { background: var(--surface-1); border-bottom-left-radius: 4px; align-self: flex-start; } .b.pac { background: #161617; color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .vac { color: var(--text-secondary); text-align: center; margin: auto; padding: 0 12px; line-height: 1.45; }
+  .rap { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; } .rap:empty { display: none; } .rap button { color: var(--series-1); font-weight: 600; font-size: 13.5px; }
+  .aviso { background: var(--midbg); color: var(--text-primary); padding: 9px 14px; font-size: 13.5px; line-height: 1.4; display: none; } .aviso.on { display: block; } .aviso button { margin-top: 6px; }
+  /* reasignación */
+  .slots { display: flex; gap: 6px; overflow-x: auto; padding: 9px 14px; border-bottom: 1px solid var(--border); flex: none; } .slots button { flex: none; font-size: 13px; min-height: 34px; padding: 3px 11px; } .slots button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--series-1); }
+  #map { height: 36%; min-height: 165px; flex: none; z-index: 0; } .leaflet-container { font: inherit; background: var(--tint); }
+  .hicon { background: #161617; color: #fff; border: 2px solid #fff; border-radius: 6px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .info { padding: 9px 14px; font-size: 13.5px; line-height: 1.45; border-bottom: 1px solid var(--border); flex: none; }
+  .emb { display: flex; gap: 4px 12px; flex-wrap: wrap; color: var(--text-secondary); margin-top: 3px; font-size: 13px; } .emb b { color: var(--text-primary); }
+  .dosc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; } .dosc .col { overflow: auto; }
+  .res { font: 600 24px Manrope, sans-serif; } dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); color: var(--text-primary); max-width: 520px; width: calc(100% - 32px); padding: 20px; line-height: 1.5; } dialog::backdrop { background: rgba(22,22,23,.45); } dialog input { width: 100%; font: inherit; font-size: 16px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--page); color: var(--text-primary); } dialog ol { padding-left: 20px; }
+  #msg { padding: 8px 16px; font-size: 13.5px; background: var(--accent-bg); display: none; } #msg.on { display: flex; gap: 10px; justify-content: space-between; align-items: center; } #msg.bad { background: var(--badbg); }
+  .viz-root .col, .viz-root .tabs { animation: none; }
+  @media (max-width: 1020px) { .viz-root.viz-root { height: auto; min-height: 100vh; } #vVivo.on { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: visible; } #vVivo .col { height: 560px; } #vVivo .reas { grid-column: 1 / -1; height: 700px; } .ctl, .kpis { margin-left: 0; } }
+  @media (max-width: 660px) { #vVivo.on { grid-template-columns: minmax(0, 1fr); } .fono { order: -1; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="top">
+    <div><h1>Recordatorios automáticos</h1><span id="fuente" style="color:var(--text-secondary);font-size:13px">Cargando el Excel de prueba…</span></div>
+    <div class="reloj" id="reloj" aria-live="off"></div>
+    <div class="ctl">
+      <button id="bPlay" disabled>Pausar</button>
+      <select id="vel" aria-label="Velocidad del reloj"><option value="1" selected>1 segundo = 1 minuto</option><option value="5">5 veces más rápido</option><option value="0.0166667">Ritmo real</option></select>
+      <button id="bFin" disabled>Ir al final</button>
+      <button id="bRe" disabled>Reiniciar</button>
+      <button id="bCargar">Cargar Excel</button><input type="file" id="archivo" accept=".xlsx,.xls" hidden>
+      <button id="bBajar" disabled>Descargar Excel</button>
+    </div>
+  </div>
+  <div id="msg" role="status"><span></span><button>Cerrar</button></div>
+  <div class="vivo" id="vivo"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="vVivo" aria-selected="true">En vivo</button><button role="tab" data-v="vPru" aria-selected="false">Pruebas</button><button role="tab" data-v="vPen" aria-selected="false">Pendientes y en búsqueda</button><button role="tab" data-v="vBit" aria-selected="false">Bitácora</button>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <section class="vista on" id="vVivo">
+    <div class="col"><div class="cab"><h2>Parte 1 · Recordar</h2><p>Avisos 3, 2 y 1 semana antes, y el día anterior. Quien no responde conserva su hora; si escribe ANULO o CANCELO, se libera.</p></div><div class="scroll"><table><thead><tr><th>Paciente y cita</th><th>Estado</th></tr></thead><tbody id="tCitas"></tbody></table></div></div>
+    <div class="col fono">
+      <div class="cab"><h2 id="fNom">Teléfono</h2><p id="fDet"></p></div>
+      <div id="chat" aria-live="polite"></div>
+      <div class="aviso" id="aviso"></div>
+      <div class="rap" id="rap"></div>
+      <form class="escribir" id="escribir" hidden><input id="txt" type="text" maxlength="200" autocomplete="off" aria-label="Escribir como paciente" placeholder="Responde como paciente"><button>Enviar</button></form>
+    </div>
+    <div class="col reas">
+      <div class="cab"><h2>Parte 2 · Reasignar por cobertura y cercanía</h2><p id="rSub">Si alguien responde que anula, se anula en la agenda o no se logra contactar, la hora aparece aquí.</p></div>
+      <div class="slots" id="slots" hidden></div>
+      <div class="info" id="info" hidden></div>
+      <div id="map"></div>
+      <div class="scroll"><table><thead><tr><th>Oferta a</th><th>Viaje</th><th>Respuesta</th></tr></thead><tbody id="tOf"></tbody></table></div>
+    </div>
+  </section>
+  <section class="vista" id="vPru"><div class="dosc"><div class="col"><div class="cab"><h2>Reglas que nunca se pueden romper</h2><p id="pR"></p></div><table><tbody id="tR"></tbody></table></div><div class="col"><div class="cab"><h2>Casos del Excel</h2><p id="pC"></p></div><table><thead><tr><th>Caso</th><th>Esperado</th><th>Obtenido</th></tr></thead><tbody id="tC"></tbody></table></div></div></section>
+  <section class="vista" id="vPen"><div class="dosc"><div class="col"><div class="cab"><h2>Para una persona del SOME</h2><p>Lo que el sistema no debe resolver solo.</p></div><table><tbody id="tT"></tbody></table></div><div class="col"><div class="cab"><h2>Ubicación pedida a su CESFAM</h2><p>Pacientes que no se lograron contactar. No pierden su lugar.</p></div><table><tbody id="tD"></tbody></table></div></div></section>
+  <section class="vista" id="vBit"><div class="col"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué pasó</th></tr></thead><tbody id="tB"></tbody></table></div></section>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="motor_avisos.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (x, d = 0) => Number(x).toLocaleString("es-CL", { maximumFractionDigits: d }), dur = m => m < 60 ? `${num(m)} min` : m < 2880 ? `${num(m / 60, 1)} h` : `${num(m / 1440, 1)} días`;
+  let hojas = null, puntos = null, datos = null, M = null, sel = null, fijo = false, slotSel = null, seguir = true, corre = false, V = 0, antes = 0;
+
+  // ---------- Mapa ----------
+  const HSP = [-29.9680, -71.3373];
+  const map = L.map("map", { preferCanvas: true, minZoom: 8, maxZoom: 13, maxBounds: [[-32.2, -72.2], [-29.2, -70.0]] }).setView([-29.96, -71.30], 11);
+  L.tileLayer("tiles/{z}/{x}/{y}.png", { minZoom: 8, maxZoom: 13, errorTileUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", attribution: "© colaboradores de OpenStreetMap · rutas OSRM" }).addTo(map);
+  let COB = null, LIM = -1;
+  const CapaCob = L.GridLayer.extend({ createTile(co) {
+    const t = document.createElement("canvas"), s = this.getTileSize(); t.width = s.x; t.height = s.y; if (!COB || LIM <= 0) return t;
+    const g = t.getContext("2d"), nw = co.scaleBy(s);
+    for (const { celdas, paso } of [COB.gruesa, COB.fina]) for (const c of celdas) {
+      const tm = M && M.cfg.transporte === "AUTO" ? c[2] : viajeTP(c[2]); if (tm > LIM) continue;
+      const a = map.project([c[0] + paso / 2, c[1] - paso / 2], co.z).subtract(nw), b = map.project([c[0] - paso / 2, c[1] + paso / 2], co.z).subtract(nw);
+      if (b.x < 0 || b.y < 0 || a.x > s.x || a.y > s.y) continue;
+      g.fillStyle = `rgba(31,132,85,${(.5 - .28 * Math.min(1, tm / LIM)).toFixed(2)})`; const x = Math.round(a.x), y = Math.round(a.y); g.fillRect(x, y, Math.round(b.x) - x, Math.round(b.y) - y);
+    } return t; } });
+  const capa = new CapaCob({ zIndex: 3 }).addTo(map), puntosL = L.layerGroup().addTo(map);
+  L.marker(HSP, { icon: L.divIcon({ className: "hicon", html: "H", iconSize: [24, 24] }), zIndexOffset: 900 }).addTo(map).bindTooltip("Hospital San Pablo");
+  function decodePoly(s) { const out = []; let i = 0, la = 0, lo = 0; while (i < s.length) { for (const k of [0, 1]) { let r = 0, h = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5; } while (b >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) lo += d; else la += d; } out.push([la / 1e5, lo / 1e5]); } return out; }
+  const EST_OF = { Enviada: ["Esperando", "az", "#161617"], Aceptada: ["Aceptó: hora asignada", "ok", "#1f8455"], Rechazada: ["No puede", "", "#8b887d"], "No alcanza": ["Ya no alcanza", "mid", "#c98a1b"], Cerrada: ["Sin respuesta", "", "#8b887d"] };
+  let firmaMapa = "";
+  function pintarMapa(s) {
+    const f = s ? `${s.id}|${s.estado}|${s.ola}|${s.ofertas.map(o => o.estado).join()}` : "-"; if (f === firmaMapa) return;
+    const otra = firmaMapa.split("|")[0] !== (s ? s.id : "-") || (s && firmaMapa.split("|")[2] !== String(s.ola)); firmaMapa = f; puntosL.clearLayers();
+    if (LIM !== (s && s.limite != null ? s.limite : -1)) { LIM = s && s.limite != null ? s.limite : -1; capa.redraw(); }
+    if (!s) return;
+    const w = s.ganador;
+    if (w && w.poly) { const r = decodePoly(w.poly); L.polyline(r, { color: "#fff", weight: 9 }).addTo(puntosL); L.polyline(r, { color: "#161617", weight: 5 }).addTo(puntosL); }
+    for (const o of s.ofertas) if (o.p.lat) L.circleMarker([o.p.lat, o.p.lon], { radius: o.p === w ? 9 : 6, weight: 2, color: "#fff", fillColor: EST_OF[o.estado][2], fillOpacity: 1 }).bindTooltip(`${esc(o.p.nombre)} · ${esc(o.p.sector)} · ${o.p.viaje} min`).on("click", () => elegir(o.p.id)).addTo(puntosL);
+    if ((otra || w) && s.ofertas.length) map.fitBounds(L.latLngBounds((w ? [[w.lat, w.lon]] : s.ofertas.filter(o => o.p.lat).map(o => [o.p.lat, o.p.lon])).concat([HSP])).pad(.3), { maxZoom: 13, animate: false });
+  }
+
+  // ---------- Pintar ----------
+  const CH = { "Por avisar": "", Recordada: "ok", Anulada: "mid", "Sin contacto": "bad" };
+  const CS = { Buscando: ["Buscando", "az"], Reasignada: ["Reasignada", "ok"], "Sin reemplazo": ["Sin reemplazo", "bad"], "Devuelta al paciente": ["Devuelta", ""] };
+  const filas = (id, lista, vacio, n = 3) => { $(id).innerHTML = lista.length ? lista.join("") : `<tr><td colspan="${n}" style="color:var(--text-secondary)">${vacio}</td></tr>`; };
+  let pend = false, chatFirma = "";
+  const pintar = () => { if (!pend) { pend = true; setTimeout(() => { pend = false; pintarYa(); }, 30); } };
+  function pintarYa() {
+    if (!M) return;
+    const r = M.resumen();
+    const q = Math.max(V, M.t), e = M.cola[0], n = { avisar: x => `recordatorio a ${M.porId.get(x.id).nombre} (${x.id})`, limite: x => `revisar si se ubicó a ${M.porId.get(x.id).nombre}`, ola: x => `ofrecer la hora ${x.slot.id}`, cierre: x => `cerrar la búsqueda de ${x.slot.id}` };
+    $("reloj").innerHTML = `${hhmm(q)}<small>${diaTxt(q)} · simulación: aquí no se envía nada a nadie</small>`;
+    const prox = M.cola.find(x => n[x.tipo]); $("vivo").classList.toggle("off", !corre); $("vivo").textContent = !corre ? "En pausa. Aprieta Seguir para que continúe solo." : prox ? `Funcionando solo. Próximo paso: ${n[prox.tipo](prox)}, ${cuando(prox.t)}.` : "Todo al día. Sigue vigilando la agenda.";
+    $("kpis").innerHTML = [[r.recordadas, "recordadas"], [r.sinContacto, "sin contacto"], [r.liberadas, "horas liberadas"], [r.reasignadas, "reasignadas"], [r.mediana == null ? "–" : dur(r.mediana), "hasta reasignar"]].map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join("");
+    $("bPlay").textContent = corre ? "Pausar" : "Seguir"; $("bFin").disabled = !M.cola.length;
+    if ($("vVivo").classList.contains("on")) pintarVivo(); if ($("vPru").classList.contains("on")) pintarPruebas(); if ($("vPen").classList.contains("on")) pintarPend();
+    if ($("vBit").classList.contains("on")) filas("tB", M.bitacora.slice(-400).reverse().map(b => `<tr><td style="white-space:nowrap">${diaTxt(b.t)} ${hhmm(b.t)}</td><td>${esc(b.quien)}</td><td>${esc(b.que)}<small>${esc(b.detalle)}</small></td></tr>`), "Aún no pasa nada.");
+  }
+  function pintarVivo() {
+    filas("tCitas", M.citas.map(c => { const s = c.slot; return `<tr data-id="${esc(c.id)}" tabindex="0" class="${c.id === sel ? "sel" : ""}"><td><b>${esc(c.nombre)}</b> ${esc(c.id)}<small>${diaTxt(c.fecha).slice(0, 3)} ${diaTxt(c.fecha).split(" ")[1]}, ${hhmm(c.fecha)}</small><small>${esc(c.sub)}</small></td><td><span class="chip ${CH[c.estado] ?? ""}">${c.estado}</span>${!s && c.tel && c.wsp ? `<small>${c.avisos} de ${c.plan.length} avisos${c.avisos < c.plan.length && c.plan[c.avisos] ? ` · próximo ${diaTxt(c.plan[c.avisos]).split(" ")[1]}` : ""}</small>` : ""}${s ? `<small>${s.id}: ${CS[s.estado][0].toLowerCase()}${s.ganador ? " a " + esc(s.ganador.nombre) : ""}</small>` : ""}${c.estado === "Sin contacto" && !s ? `<small>CESFAM avisado</small><button data-ubi="${esc(c.id)}">Ya lo ubicamos</button>` : ""}${c.porAprobar ? `<button data-apr="${esc(c.id)}">Ofrecer su hora</button>` : ""}</td></tr>`; }), "Sin citas.", 2);
+    // teléfono
+    const p = M.porId.get(sel), ch = (p && M.chats.get(sel)) || [];
+    if (p) {
+      $("fNom").textContent = `${p.nombre} · ${p.id}`;
+      $("fDet").textContent = p.tipo === "cita" ? `Cita ${cuando(p.fecha)} · ${p.prof ? p.prof + " · " : ""}${p.sub}` : `Lista de espera · ${p.sector} · ${p.viaje} min de viaje · ${p.dias} días esperando`;
+      const alcanzable = p.tel && p.wsp, f = sel + ch.length + (ch.length ? ch[ch.length - 1].t : "") + p.estado + (p.oferta ? 1 : 0);
+      if (f !== chatFirma) { chatFirma = f;
+        $("chat").innerHTML = ch.length ? ch.map(m => `<div class="b ${m.de}">${esc(m.txt)}<time>${diaTxt(m.t).split(" ")[1]} ${hhmm(m.t)}</time></div>`).join("") : `<p class="vac">${alcanzable ? (p.tipo === "cita" ? "Todavía no le toca su recordatorio." : "Todavía no recibe ofertas.") : p.tel ? "No tiene WhatsApp. Su CESFAM recibe el aviso para ubicarlo." : "Su teléfono es inválido. Su CESFAM recibe el aviso para ubicarlo."}</p>`;
+        $("chat").scrollTop = 1e6; const bs = p.tipo === "cita" ? (ch.length && !p.slot ? ["ANULO"] : []) : p.oferta ? ["SÍ", "NO"] : []; $("escribir").hidden = !bs.length;
+        $("rap").innerHTML = bs.map(b => `<button type="button" data-r="${b}">${b}</button>`).join("") + (p.tipo === "cita" && !p.slot ? `<button type="button" data-ag="1" style="color:var(--text-secondary)">Anular en la agenda</button>` : ""); }
+      const h = p.tipo === "cita" && p.slot ? "Su hora pasó a la parte 2. Toca a alguien de la lista de ofertas para ver su teléfono." : fijo ? '<button data-a="soltar">Volver a seguir lo que pasa</button>' : "", av = $("aviso");
+      if (av.dataset.h !== h) { av.dataset.h = h; av.innerHTML = h; av.classList.toggle("on", !!h); }
+    }
+    // reasignación
+    if (seguir && M.ultimoSlot) slotSel = M.ultimoSlot;
+    const s = M.slots.find(x => x.id === slotSel), sl = $("slots"), x0 = sl.scrollLeft;
+    sl.hidden = !M.slots.length; sl.innerHTML = M.slots.map(x => `<button data-s="${x.id}" aria-pressed="${x === s}">${x.id} <span class="chip ${CS[x.estado][1]}">${CS[x.estado][0]}</span></button>`).join(""); sl.scrollLeft = seguir ? 1e6 : x0;
+    $("info").hidden = !s;
+    if (s) {
+      const c = M.porId.get(s.citaId), e = s.embudo;
+      $("rSub").textContent = `${s.id} · ${s.sub} · ${cuando(s.fecha)}`;
+      const fin = s.estado === "Reasignada" ? `<b>Reasignada a ${esc(s.ganador.nombre)}</b> (${esc(s.ganador.sector)}) en ${dur(s.minutos)}. Viaje de ${s.ganador.viaje} min${s.ganador.km ? `, ${num(s.ganador.km, 1)} km` : ""}; ruta en el mapa.` : s.estado === "Sin reemplazo" ? `<b>Sin reemplazo.</b> ${s.ofertas.length ? "Nadie aceptó a tiempo" : "Nadie alcanza a llegar con ese aviso"}; se avisa al SOME.` : s.estado === "Devuelta al paciente" ? `<b>Devuelta</b>` : s.ola ? `<b>Grupo ${s.ola} de ${M.cfg.max_grupos}:</b> esperando a quien acepte primero.` : "<b>Buscando</b> a quienes alcanzan a llegar…";
+      $("info").innerHTML = `${esc(c.nombre)}: ${esc(s.origen.toLowerCase())}. ${fin}` + (e ? `<div class="emb"><span><b>${e.lista}</b> en espera</span><span><b>${e.contacto}</b> contactables</span><span><b>${e.llegan}</b> alcanzan a llegar${s.limite < 1440 ? ` (viaje de hasta ${dur(Math.max(0, s.limite))})` : ""}</span><span><b>${e.disponibles}</b> ${s.corto ? "inscritos con poco aviso" : "disponibles"}</span></div>` : "");
+      filas("tOf", s.ofertas.map(o => `<tr data-id="${esc(o.p.id)}" tabindex="0" class="${o.p.id === sel ? "sel" : ""}"><td><b>${esc(o.p.nombre)}</b> ${esc(o.p.id)}<small>${esc(o.p.sector)} · prioridad ${o.p.prioridad} · ${o.p.dias} días</small></td><td style="white-space:nowrap">${o.p.viaje} min</td><td><span class="chip ${EST_OF[o.estado][1]}">${EST_OF[o.estado][0]}</span></td></tr>`), "Todavía no se envían ofertas.");
+    } else filas("tOf", [], "Sin horas liberadas todavía.");
+    pintarMapa(s);
+  }
+  function pintarPruebas() {
+    const q = M.pruebas(), ok = q.casos.filter(c => c.ok).length, rk = q.reglas.filter(r => r.ok).length;
+    $("pR").innerHTML = M.bitacora.length ? `<span class="res">${rk} de ${q.reglas.length}</span> se cumplen` : "Se revisan mientras el sistema trabaja."; $("pC").innerHTML = q.terminado ? `<span class="res">${ok} de ${q.casos.length}</span> dieron lo esperado` : `${ok} de ${q.casos.length} listos. Aprieta "Ir al final" para completar.`;
+    filas("tR", q.reglas.map(r => `<tr><td>${esc(r.que)}<small>${r.n ? `${num(r.n)} revisados${r.malos ? ` · ${r.malos} con problema` : ""}` : "Sin datos todavía"}</small></td><td><span class="chip ${!r.n ? "" : r.ok ? "ok" : "bad"}">${!r.n ? "–" : r.ok ? "Cumple" : "Falla"}</span></td></tr>`), "");
+    filas("tC", q.casos.map(c => `<tr data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.id)}</b> ${esc(c.que)}${c.vivo ? "<small>Lo manejaste tú: puede diferir</small>" : ""}</td><td>${esc(c.esperado.toLowerCase())}</td><td><span class="chip ${c.ok ? "ok" : c.obtenido === "EN CURSO" ? "" : c.vivo ? "mid" : "bad"}">${esc(c.obtenido.toLowerCase())}</span></td></tr>`), "El Excel no trae resultados esperados.");
+  }
+  function pintarPend() {
+    filas("tT", M.tareas.map((t, i) => { const p = M.porId.get(t.id); return `<tr><td><b>${esc(p ? p.nombre + " · " + t.id : t.id)}</b><small>${diaTxt(t.t)} ${hhmm(t.t)}</small></td><td>${esc(t.que)}</td><td>${t.lista ? '<span class="chip ok">Listo</span>' : `<button data-t="${i}">${t.tipo === "aprobar" ? "Ofrecer hora" : "Marcar listo"}</button>`}</td></tr>`; }), "Nada pendiente.");
+    filas("tD", M.derivaciones.map(d => `<tr><td><b>${esc(M.porId.get(d.id).nombre)} · ${esc(d.id)}</b><small>${diaTxt(d.t)} ${hhmm(d.t)}</small></td><td>${esc(d.comuna)}</td><td>${esc(d.motivo)}</td></tr>`), "Todavía no hay solicitudes al CESFAM.");
+  }
+
+  // ---------- Reloj: corre solo desde que se abre ----------
+  const aviso = (t, mal) => { const m = $("msg"); m.firstElementChild.textContent = t; m.className = "on" + (mal ? " bad" : ""); }; $("msg").querySelector("button").onclick = () => $("msg").className = "";
+  function latido() {
+    const ahora = Date.now(), seg = (ahora - antes) / 1000; antes = ahora; if (!corre || !M) return;
+    const e = M.cola[0], falta = e ? e.t - V : 0, real = +$("vel").value < .1;
+    // Si no hay nada que hacer pronto (por ejemplo, de noche) el reloj de prueba avanza rápido; en tiempo real, nunca
+    // Entre un aviso y otro pueden pasar días: ese salto dura unos segundos, salvo que estés escribiendo como paciente
+    let paso = seg * MIN * +$("vel").value; if (!real && falta > 12 * MIN) paso = Math.min(falta - 5 * MIN, falta > 2 * HORA ? Math.max(paso * 90, fijo ? 0 : falta * seg * 1.2) : paso * 12);
+    V += paso; M.avanzar(V); V = Math.max(V, M.t); pintar();
+  }
+  setInterval(latido, 250);
+  function elegir(id) { sel = id; fijo = true; pintar(); }
+  function nuevo() {
+    datos = prepararDatos(hojas, puntos, Date.now()); M = new Motor(datos); V = M.t; antes = Date.now(); corre = true; fijo = false; slotSel = null; seguir = true; firmaMapa = chatFirma = ""; sel = M.citas[0].id;
+    M.alEnviar = id => { if (!fijo) sel = id; }; for (const b of ["bPlay", "bFin", "bRe", "bBajar"]) $(b).disabled = false; pintar();
+  }
+  $("bPlay").onclick = () => { corre = !corre; antes = Date.now(); pintar(); };
+  $("bFin").onclick = () => { M.hastaFinal(); V = M.t; pintar(); };
+  $("bRe").onclick = nuevo;
+  $("rap").onclick = e => { const b = e.target.closest("button"); if (b && M) actuar(b.dataset.ag ? null : b.dataset.r); };
+  $("escribir").onsubmit = e => { e.preventDefault(); const t = $("txt").value.trim(); if (t && M) { $("txt").value = ""; actuar(t); } };
+  $("txt").onfocus = () => { fijo = true; };
+  function actuar(texto) { M.avanzar(V); M.manual.add(sel); fijo = true; if (texto == null) M.anularAgenda(sel); else M.responder(sel, texto); const p = M.porId.get(sel), s = p.slot || p.asignada; if (s) { slotSel = s.id; seguir = false; } pintar(); }
+  $("aviso").onclick = e => { if (e.target.dataset.a) { fijo = false; seguir = true; pintar(); } };
+  const abrirFila = e => { const u = e.target.closest("[data-ubi],[data-apr]"); if (u) { u.dataset.ubi ? M.ubicado(u.dataset.ubi) : M.aprobar(u.dataset.apr); pintar(); return; } const r = e.target.closest("tr[data-id]"); if (r) { elegir(r.dataset.id); const p = M.porId.get(sel); if (p.slot) { slotSel = p.slot.id; seguir = false; } ver("vVivo"); } };
+  for (const t of ["tCitas", "tOf", "tC"]) { $(t).addEventListener("click", abrirFila); $(t).addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "TR") abrirFila(e); }); }
+  $("slots").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; slotSel = b.dataset.s; seguir = slotSel === M.slots[M.slots.length - 1].id; pintar(); };
+  $("tT").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; const t = M.tareas[+b.dataset.t]; if (t.tipo === "aprobar") M.aprobar(t.id); else t.lista = true; pintar(); };
+  function ver(v) { document.querySelectorAll(".vista").forEach(x => x.classList.toggle("on", x.id === v)); document.querySelectorAll(".tabs [role=tab]").forEach(x => x.setAttribute("aria-selected", x.dataset.v === v)); pintar(); if (v === "vVivo") setTimeout(() => map.invalidateSize(), 60); }
+  document.querySelectorAll(".tabs [role=tab]").forEach(b => b.onclick = () => ver(b.dataset.v));
+
+  // ---------- Excel ----------
+  let libX = null; const XL = () => libX || (libX = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = () => ok(window.XLSX); s.onerror = () => { libX = null; no(new Error("No se pudo cargar el lector de Excel. Revisa la conexión a internet.")); }; document.head.appendChild(s); }));
+  function usar(h, nombre) { datos = prepararDatos(h, puntos, Date.now()); if (!datos.citas.length) throw new Error("El Excel no tiene citas válidas."); hojas = h; $("fuente").textContent = `${nombre} · ${datos.citas.length} citas · ${datos.lista.length} en espera · personas ficticias`; nuevo(); if (datos.errores.length) aviso(`Se cargó con ${datos.errores.length} observación(es): ${datos.errores.slice(0, 3).join(" ")}`, true); }
+  async function cargar(f) { try { const X = await XL(), wb = X.read(await f.arrayBuffer()), h = {}; for (const n of wb.SheetNames) if (n !== "Leeme") h[n] = X.utils.sheet_to_json(wb.Sheets[n], { defval: "" }); $("msg").className = ""; usar(h, f.name); if (!datos.errores.length) aviso("Excel cargado: ya está corriendo."); } catch (e) { aviso(e.message, true); } }
+  $("bCargar").onclick = () => $("archivo").click(); $("archivo").onchange = e => { if (e.target.files[0]) cargar(e.target.files[0]); e.target.value = ""; };
+  document.addEventListener("dragover", e => e.preventDefault()); document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) cargar(e.dataTransfer.files[0]); });
+  function libro(X) {
+    const wb = X.utils.book_new(), ft = t => `${diaTxt(t)} ${hhmm(t)}`;
+    const citas = M.citas.map(c => ({ ...c.fila, FechaCita: Math.round((new Date(c.fecha).setHours(0, 0, 0, 0) - new Date(1899, 11, 30)) / 864e5), EstadoCita: c.estado, Recordatorios_enviados: c.avisos, Resultado: c.final || "EN CURSO", Hora_liberada: c.slot ? c.slot.id : "", Estado_hora: c.slot ? c.slot.estado : "", Reasignada_a: c.slot && c.slot.ganador ? c.slot.ganador.id : "", Minutos_hasta_reasignar: c.slot && c.slot.ganador ? c.slot.minutos : "" }));
+    const q = M.pruebas();
+    const add = (n, f) => { const ws = X.utils.json_to_sheet(f.length ? f : [{ Sin_registros: "" }]), cols = Object.keys(f[0] || { Sin_registros: 1 }); ws["!cols"] = cols.map(k => ({ wch: Math.min(48, Math.max(k.length, ...f.slice(0, 80).map(r => String(r[k] ?? "").length)) + 2) })); cols.forEach((k, j) => { const z = k === "FechaCita" ? "dd-mm-yyyy" : k === "HoraCita" ? "hh:mm" : null; if (z) f.forEach((_, i) => { const c = ws[X.utils.encode_cell({ r: i + 1, c: j })]; if (c && c.t === "n") c.z = z; }); }); X.utils.book_append_sheet(wb, ws, n); };
+    add("Citas", citas); add("Lista_Espera", M.lista.map(p => ({ ...p.fila, Estado_lista: p.estado, Hora_asignada: p.asignada ? p.asignada.id : "", Fecha_asignada: p.asignada ? ft(p.asignada.fecha) : "" }))); add("Configuracion", hojas.Configuracion);
+    add("Horas_liberadas", M.slots.map(s => ({ Hora: s.id, Era_de: s.citaId, Motivo: s.origen, Profesional: s.prof, Subespecialidad: s.sub, Cita: ft(s.fecha), Liberada: ft(s.t0), Estado: s.estado, Asignada_a: s.ganador ? s.ganador.id : "", Sector: s.ganador ? s.ganador.sector : "", Viaje_min: s.ganador ? s.ganador.viaje : "", Minutos: s.minutos ?? "", Ofertas: s.ofertas.length, Grupos: s.ola })));
+    add("Ofertas", M.slots.flatMap(s => s.ofertas.map(o => ({ Hora: s.id, Grupo: o.ola, Paciente: o.p.id, Sector: o.p.sector, Viaje_min: o.p.viaje, Enviada: ft(o.t), Respuesta: o.estado }))));
+    add("Ubicacion_CESFAM", M.derivaciones.map(d => ({ Paciente: d.id, Comuna: d.comuna, Motivo: d.motivo, Cuando: ft(d.t) }))); add("Pendientes_SOME", M.tareas.map(t => ({ Caso: t.id, Que_hacer: t.que, Desde: ft(t.t), Listo: t.lista ? "SI" : "NO" })));
+    add("Pruebas", [...q.reglas.map(r => ({ Tipo: "Regla", Prueba: r.que, Esperado: "0 fallas", Obtenido: `${r.malos} fallas en ${r.n}`, Resultado: r.ok ? "CUMPLE" : "FALLA" })), ...q.casos.map(c => ({ Tipo: "Caso " + c.id, Prueba: c.que, Esperado: c.esperado, Obtenido: c.obtenido, Resultado: c.ok ? "CUMPLE" : c.vivo ? "MANEJADO A MANO" : "FALLA" }))]);
+    add("Bitacora", M.bitacora.map(b => ({ Cuando: ft(b.t), Quien: b.quien, Que: b.que, Detalle: b.detalle }))); return wb;
+  }
+  $("bBajar").onclick = async () => {
+    const b = $("bBajar"); b.disabled = true;
+    try {
+      const X = await XL(), data = new Blob([X.write(libro(X), { type: "array", bookType: "xlsx" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), filename = "Resultados_HoraUtil.xlsx";
+      let host = window.claude; try { host = host || window.parent.claude; } catch {}
+      if (host) { const d = await host.use("downloads"); if (!d) throw new Error("Esta vista no permite descargar archivos. Abre la página con tu cuenta en claude.ai."); await d.save({ filename, data }); }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+      aviso("Excel con resultados listo: revisa tus descargas.");
+    } catch (e) { aviso("No se descargó: " + (e && e.message || "la descarga fue cancelada"), true); }
+    b.disabled = false;
+  };
+
+  // ---------- Inicio ----------
+  (async () => {
+    const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+    try { const [h, p, c] = await Promise.all([j("datos/excel_prueba.json"), j("datos/puntos_mapa.json"), j("datos/cobertura_hsp.json")]); puntos = p; COB = c; usar(h, "Excel de prueba"); }
+    catch (e) { $("fuente").textContent = "No se pudo cargar el Excel de prueba"; aviso("No se pudieron cargar los datos: " + e.message, true); }
+  })();
+  new ResizeObserver(() => map.invalidateSize()).observe($("map"));
+}
+</script>
+</body>
+</html>

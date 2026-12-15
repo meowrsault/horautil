@@ -1,0 +1,315 @@
+{
+  "name": "Ejemplo 2 · Solicitud de ubicación al CESFAM (SOME)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Ejemplo 2 · Solicitud de ubicación al CESFAM\nRevisa los casos sin contacto y escribe **un correo por cada caso pendiente**, dirigido al CESFAM que corresponde. **Claude** puede redactarlo (viene apagado); si se pierde el caso o el plazo, se usa la plantilla.\n\n**Para practicar:** presiona *Execute workflow* y abre **Correo final**.\n\nEl bloque de correo está desactivado: mira el mensaje listo en el bloque anterior.",
+        "height": 250,
+        "width": 460,
+        "color": 4
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000001",
+      "name": "Instrucciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f6f6f6f6-0002-4000-8000-000000000002",
+      "name": "Probar a mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000003",
+      "name": "Lunes a viernes, 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Datos inventados: solo número de caso, sin nombre, RUT ni diagnóstico.\n// Para usar tu planilla, cambia este bloque por Google Sheets o Microsoft Excel.\nreturn [\n  { caso: 'TMT-1040', cesfam: 'CESFAM Norte',  correo: 'norte@cesfam.example',  motivo: 'el número no existe',           plazo_dias: 5, estado: 'Pendiente' },\n  { caso: 'TMT-1047', cesfam: 'CESFAM Centro', correo: 'centro@cesfam.example', motivo: 'el número es de otra persona',  plazo_dias: 5, estado: 'Pendiente' },\n  { caso: 'TMT-1054', cesfam: 'CESFAM Norte',  correo: 'norte@cesfam.example',  motivo: 'el número no existe',           plazo_dias: 5, estado: 'Resuelto' },\n  { caso: 'TMT-1061', cesfam: 'CESFAM Sur',    correo: 'sur@cesfam.example',    motivo: 'no contesta después de 3 intentos', plazo_dias: 3, estado: 'Pendiente' },\n].map(fila => ({ json: fila }));"
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000004",
+      "name": "Casos sin contacto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "19d80e53-f90e-4c11-b13c-92000004eb8f",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "Pendiente",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000005",
+      "name": "Solo pendientes",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9a447eb-e38d-4dd9-99ca-78004c9d9be3",
+              "name": "para",
+              "value": "={{ $json.correo }}",
+              "type": "string"
+            },
+            {
+              "id": "c48520f3-f3cb-4d83-be39-3b6dcc855958",
+              "name": "asunto",
+              "value": "=Traumatología · Solicitud de contacto · caso {{ $json.caso }}",
+              "type": "string"
+            },
+            {
+              "id": "fd949aff-e72a-4daf-bafa-e6a684e66955",
+              "name": "mensaje",
+              "value": "=Estimado equipo de {{ $json.cesfam }}:\n\nNo hemos podido contactar a la persona del caso {{ $json.caso }}, porque {{ $json.motivo }}.\n\nPor favor revisen el caso en el sistema y registren un teléfono actualizado en un plazo de {{ $json.plazo_dias }} días hábiles.\n\nEste correo no contiene datos personales ni clínicos.\nSOME · Policlínico de Traumatología",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000006",
+      "name": "Escribir el correo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "=CESFAM: {{ $('Solo pendientes').item.json.cesfam }}\nNúmero de caso: {{ $('Solo pendientes').item.json.caso }}\nPor qué no se pudo contactar: {{ $('Solo pendientes').item.json.motivo }}\nPlazo para registrar un teléfono actualizado: {{ $('Solo pendientes').item.json.plazo_dias }} días hábiles"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "includeMergedResponse": true,
+          "maxTokens": 3000,
+          "system": "Redactas correos del SOME del Policlínico de Traumatología de un hospital chileno a un CESFAM, para pedir que ubiquen a una persona que no se pudo contactar.\n\nReglas:\n- Solo el cuerpo del correo, en español formal y cordial, sin Markdown, máximo 90 palabras.\n- Empieza con \"Estimado equipo de\" y el nombre del CESFAM.\n- Incluye el número de caso exactamente como viene, el motivo y el plazo en días hábiles exactamente como viene.\n- Pide revisar el caso en el sistema y registrar un teléfono actualizado.\n- No inventes nombres, RUT, diagnósticos, teléfonos, fechas ni urgencia.\n- Termina con: \"Este correo no contiene datos personales ni clínicos.\" y en la línea siguiente \"SOME · Policlínico de Traumatología\"."
+        }
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000007",
+      "name": "Claude redacta el correo",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        880,
+        160
+      ],
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "notes": "Viene apagado. Para encenderlo: credencial de Anthropic (la crea Informática) y clic derecho > Activate. Si falla, el flujo usa la plantilla."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e610eb1f-9adf-48e2-ada4-c780c22eba78",
+              "name": "para",
+              "value": "={{ $('Escribir el correo').item.json.para }}",
+              "type": "string"
+            },
+            {
+              "id": "a528951a-3bba-4f56-8b5a-cc589d319b46",
+              "name": "asunto",
+              "value": "={{ $('Escribir el correo').item.json.asunto }}",
+              "type": "string"
+            },
+            {
+              "id": "dad29a68-5fd7-404e-92c8-54cafd87f1fb",
+              "name": "con_ia",
+              "value": "={{ ($json.merged_response || '').includes($('Solo pendientes').item.json.caso) && ($json.merged_response || '').includes($('Solo pendientes').item.json.plazo_dias + ' días hábiles') }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d4d34272-9447-4bb0-969d-1b4fbaf00ab4",
+              "name": "mensaje",
+              "value": "={{ ($json.merged_response || '').includes($('Solo pendientes').item.json.caso) && ($json.merged_response || '').includes($('Solo pendientes').item.json.plazo_dias + ' días hábiles') ? $json.merged_response.trim() : $('Escribir el correo').item.json.mensaje }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000008",
+      "name": "Correo final",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "traumatologia@hospital.example",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mensaje }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f6f6f6f6-0002-4000-8000-000000000009",
+      "name": "Enviar al CESFAM",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        160
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Probar a mano": {
+      "main": [
+        [
+          {
+            "node": "Casos sin contacto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lunes a viernes, 8:00": {
+      "main": [
+        [
+          {
+            "node": "Casos sin contacto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Casos sin contacto": {
+      "main": [
+        [
+          {
+            "node": "Solo pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo pendientes": {
+      "main": [
+        [
+          {
+            "node": "Escribir el correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir el correo": {
+      "main": [
+        [
+          {
+            "node": "Claude redacta el correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude redacta el correo": {
+      "main": [
+        [
+          {
+            "node": "Correo final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correo final": {
+      "main": [
+        [
+          {
+            "node": "Enviar al CESFAM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  },
+  "pinData": {}
+}

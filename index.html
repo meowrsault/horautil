@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagendamiento oportuno · Traumatología HSP</title>
+<meta name="claude:search" content="HoraÚtil: propuesta de producto para reagendar a tiempo las horas de especialidad de un policlínico de traumatología. Tablero con indicadores, metas y semáforo, embudo de reasignación y módulos ordenados por el flujo: prevenir, reasignar, no perder a nadie, medir y decidir. Incluye recordatorios automáticos que corren solos con un Excel ficticio, mapa y calculadoras.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  /* ESTILO (pedido por el usuario): claro y cálido, tipo estudio de software.
+     COLOUR crema #f7f6f1, blanco, tinta #161617, panel carbón; verde solo para lo que resulta bien. Siempre claro, también en modo oscuro.
+     TYPE Manrope 500 con espaciado apretado en títulos. LAYOUT barra flotante arriba, portada con ejemplo, panel oscuro con las cuatro partes y tablero. */
+  :root { color-scheme: light; --bg: #f7f6f1; --s1: #ffffff; --tint: #f1efe8; --ink: #161617; --mut: #65635c; --line: #e3e0d7; --res: #1f8455; --punto: #4cc38a; --hoy: #77746b;
+    --ok: #1a7049; --okbg: #e2f3ea; --mid: #875600; --midbg: #f8eed9; --bad: #a83a2c; --badbg: #f8e8e3; --sombra: 0 1px 2px rgba(22,22,23,.04), 0 18px 40px -18px rgba(22,22,23,.16);
+    --negro: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.38) 50%, transparent 58%), radial-gradient(54px 60px at 5% 45%, #6d6d70, transparent), linear-gradient(180deg, #202022, #101011); }
+  * { box-sizing: border-box; min-width: 0 }
+  html, body { margin: 0; height: 100%; }
+  body { background: radial-gradient(900px 620px at 8% 30%, #ffffff, transparent), var(--bg); color: var(--ink); font: 500 16px/1.6 Manrope, system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  h1, h2, h3 { font-weight: 500; letter-spacing: -.045em; line-height: 1.12; margin: 0; text-wrap: balance; }
+  a { color: inherit; }
+
+  /* ---- barra flotante ---- */
+  header { flex: none; padding: 12px clamp(12px, 3vw, 28px) 10px; position: relative; z-index: 6; }
+  .pildora { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.82); border: 1px solid var(--line); border-radius: 999px; padding: 7px 8px 7px 18px; box-shadow: 0 10px 26px -14px rgba(22,22,23,.22); }
+  .marca { display: flex; gap: 10px; align-items: center; text-decoration: none; font-size: 17px; font-weight: 600; letter-spacing: -.03em; margin-right: auto; } .marca svg { flex: none; }
+  nav { display: flex; align-items: center; gap: 2px; }
+  nav a { text-decoration: none; font-size: 14px; color: #45443f; padding: 8px 12px; border-radius: 999px; white-space: nowrap; transition: background .2s, color .2s; }
+  nav a:hover { background: var(--tint); color: var(--ink); } nav a[aria-current=page] { background: #e9e6dd; color: var(--ink); font-weight: 600; }
+  nav a.boton { margin-left: 10px; }
+  .boton, button.pri { display: inline-flex; align-items: center; gap: 10px; background: var(--negro); color: #fff !important; border: 1px solid #101011; border-radius: 999px; font-weight: 600; text-decoration: none; box-shadow: 0 8px 18px -10px rgba(22,22,23,.6); transition: transform .15s, box-shadow .2s; }
+  nav a.boton, nav a.boton:hover, nav a.boton[aria-current=page] { background: var(--negro); padding: 9px 18px; } .boton:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -10px rgba(22,22,23,.6); }
+  #abrirMenu { display: none; }
+
+  /* ---- área de trabajo ---- */
+  main { flex: 1; position: relative; min-height: 0; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); display: none; }
+  iframe.on, #inicio.on { display: block; }
+  @keyframes crecer { from { width: 0; } }
+  #inicio { position: absolute; inset: 0; overflow: auto; display: none; padding: clamp(18px, 3vw, 40px) clamp(16px, 3vw, 28px) 56px; }
+  #inicio:focus { outline: none; }
+  .in { max-width: 1240px; margin: 0 auto; }
+
+  /* ---- portada ---- */
+  .portada { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 40px clamp(32px, 6vw, 96px); align-items: center; padding-bottom: 48px; }
+  .portada h1 { font-size: clamp(36px, 4.6vw, 60px); line-height: 1.04; letter-spacing: -.06em; }
+  .portada > div > p { font-size: 17.5px; color: var(--mut); max-width: 33em; margin: 22px 0 26px; }
+  .acc { display: flex; flex-wrap: wrap; gap: 10px; } .acc > * { min-height: 48px; padding: 10px 24px; font-size: 15.5px; }
+  .claro { display: inline-flex; align-items: center; gap: 10px; background: transparent; border: 1px solid #b9b6ab; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 500; } .claro:hover { background: #fff; border-color: var(--ink); }
+  .tres { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 34px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); font-size: 14.5px; } .tres li { display: flex; gap: 9px; align-items: center; }
+  .demo { position: relative; max-width: 460px; width: 100%; justify-self: center; background: #fffefb; border: 1px solid var(--line); border-radius: 26px; padding: 16px; box-shadow: var(--sombra); margin: 0; }
+  .demo .ti { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 14px; border-bottom: 1px solid var(--line); margin-bottom: 12px; font-size: 16.5px; letter-spacing: -.02em; } .demo .ti span { font-size: 13px; color: var(--ok); display: flex; gap: 7px; align-items: center; letter-spacing: 0; }
+  .pt { width: 9px; height: 9px; border-radius: 50%; background: var(--punto); flex: none; }
+  .demo ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .demo li { border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 13px 16px; position: relative; font-size: 13.5px; color: var(--mut); line-height: 1.5; } .demo li b { display: block; color: var(--ink); font-weight: 500; font-size: 15.5px; letter-spacing: -.02em; margin-bottom: 4px; } .demo li:nth-child(n+2) { padding-right: 76px; } .demo li .pt { position: absolute; right: 16px; top: 20px; }
+  .demo q, .demo em { font-style: normal; display: inline-block; background: var(--tint); border-radius: 999px; padding: 3px 12px; color: #45443f; } .demo q { display: block; border-radius: 12px; padding: 8px 12px; } .demo em { margin-top: 7px; font-size: 13px; }
+  .fin { display: flex; gap: 10px; align-items: center; background: var(--res); color: #fff; border-radius: 16px; padding: 12px 16px; margin-top: 10px; font-size: 14.5px; font-weight: 600; } .fin span { margin-left: auto; font-weight: 500; }
+  .fl { position: absolute; right: -34px; top: 196px; display: grid; gap: 10px; } .fl span { display: flex; gap: 9px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px 8px 14px; font-size: 13px; box-shadow: 0 12px 24px -12px rgba(22,22,23,.25); }
+
+  /* ---- panel oscuro con las cuatro partes ---- */
+  .panel { display: grid; grid-template-columns: 1.15fr repeat(4, minmax(0, 1fr)); color: #fff; border-radius: 36px; overflow: hidden; background: radial-gradient(700px 420px at 78% 20%, #343437, transparent), linear-gradient(120deg, #141416, #242426); }
+  .panel > * { padding: 32px 22px 26px; } .panel .intro { padding-left: 36px; } .panel h2 { font-size: 27px; } .panel .intro p, .paso p { color: #bebdb8; font-size: 14px; margin: 14px 0 0; font-weight: 400; }
+  .paso { border-left: 1px solid rgba(255,255,255,.15); text-decoration: none; color: #fff; display: flex; flex-direction: column; transition: background .25s; } .paso:hover { background: rgba(255,255,255,.06); }
+  .paso h3 { font-size: 18.5px; margin-top: 26px; letter-spacing: -.035em; } .paso p { margin-top: 10px; }
+  .paso .k { margin-top: auto; padding-top: 20px; font-size: 13px; color: #bebdb8; } .paso .k b { display: block; font-weight: 500; font-size: 25px; letter-spacing: -.04em; color: #7fdcae; line-height: 1.2; }
+  .paso .ir { border-top: 1px solid rgba(255,255,255,.17); margin-top: 16px; padding-top: 12px; font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; } .paso .ir span:hover { text-decoration: underline; }
+
+  /* ---- tablero ---- */
+  .cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin: 72px 0 22px; } .cab h2 { font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -.055em; } .cab p { margin: 10px 0 0; color: var(--mut); font-size: 15px; max-width: 46em; }
+  .seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px; position: relative; }
+  .seg button { position: relative; z-index: 1; border: 0; background: transparent; min-height: 42px; padding: 6px 20px; font-weight: 600; color: var(--mut); transition: color .3s; } .seg button[aria-pressed=true] { color: #fff; }
+  .seg .pill { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; background: #161617; transition: transform .45s cubic-bezier(.3, .9, .3, 1), width .45s cubic-bezier(.3, .9, .3, 1), background .45s; } .seg.prop .pill { background: var(--res); }
+  .alerta { display: flex; gap: 12px; align-items: flex-start; border-radius: 20px; padding: 16px 20px; margin-bottom: 14px; font-size: 15px; transition: background .4s; } .alerta b { display: block; font-size: 16px; font-weight: 600; } .alerta svg { flex: none; margin-top: 2px; }
+  .alerta.bad { background: var(--badbg); } .alerta.bad b, .alerta.bad svg { color: var(--bad); } .alerta.mid { background: var(--midbg); } .alerta.mid b, .alerta.mid svg { color: var(--mid); } .alerta.ok { background: var(--okbg); } .alerta.ok b, .alerta.ok svg { color: var(--ok); }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .kpi, .card { background: #fffefb; border: 1px solid var(--line); border-radius: 24px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(22,22,23,.03); }
+  .kpi { display: flex; flex-direction: column; gap: 5px; transition: box-shadow .3s, transform .3s; } .kpi:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+  .kpi .t { font-size: 15px; } .kv { font-size: clamp(36px, 3.6vw, 48px); font-weight: 500; letter-spacing: -.06em; line-height: 1.1; margin: 4px 0; }
+  .chip { align-self: flex-start; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 12px; } .chip.ok { background: var(--okbg); color: var(--ok); } .chip.mid { background: var(--midbg); color: var(--mid); } .chip.bad { background: var(--badbg); color: var(--bad); }
+  .kpi .d { color: var(--mut); font-size: 13.5px; margin-top: 4px; } .kpi .delta { font-size: 13.5px; font-weight: 600; color: var(--mut); } .kpi .delta.up { color: var(--ok); }
+  .fila { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; }
+  .card h2 { font-size: 22px; } .card .sub { color: var(--mut); font-size: 14px; margin: 6px 0 16px; }
+  .ley { display: flex; gap: 16px; font-size: 13px; color: var(--mut); margin-bottom: 8px; } .ley i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .fn { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: center; margin: 12px 0; } .fn .n { font-weight: 600; font-size: 14.5px; line-height: 1.25; letter-spacing: -.02em; } .fn .n small { display: block; color: var(--mut); font-weight: 500; font-size: 13px; letter-spacing: 0; }
+  .barra { display: grid; gap: 4px; } .barra .fill { height: 25px; border-radius: 999px; display: flex; align-items: center; padding: 0 12px; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; min-width: 42px; animation: crecer 1s cubic-bezier(.2, .8, .2, 1) both; }
+  .fill.hoy { background: var(--hoy); } .fill.prop { background: var(--res); } .esc .fn { grid-template-columns: 130px minmax(0, 1fr); } .esc .fill { height: 34px; font-size: 15px; background: var(--hoy); } .esc .fill.s3 { background: var(--res); }
+  .fuga { font-size: 14px; color: var(--mut); margin: 16px 0 0; border-top: 1px solid var(--line); padding-top: 14px; } .fuga b { color: var(--ink); font-weight: 600; }
+  .nota { color: var(--mut); font-size: 13px; margin: 28px 0 0; max-width: 90ch; } .cargando { opacity: .45; }
+
+  #modal { position: fixed; inset: 0; background: rgba(22,22,23,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; } #modal.on { display: flex; }
+  #modal .box { background: #fffefb; border-radius: 26px; width: min(820px, 100%); max-height: 85vh; display: flex; flex-direction: column; padding: 22px; gap: 10px; }
+  #modal pre { overflow: auto; background: var(--tint); padding: 14px; border-radius: 16px; font-size: 13px; margin: 0; flex: 1; } #modal .row { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; font-size: 14.5px; min-height: 42px; padding: 6px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--res); outline-offset: 2px; }
+
+  /* ---- transiciones entre pestañas: al avanzar en el menú la nueva sube desde abajo; al volver, baja desde arriba ---- */
+  main { overflow: hidden; }
+  iframe.on, #inicio.on { z-index: 2; animation: llega .55s cubic-bezier(.16, .84, .24, 1) both; }
+  iframe.sale, #inicio.sale { display: block; z-index: 1; pointer-events: none; animation: sale .34s cubic-bezier(.5, 0, .75, .4) both; }
+  iframe.carga { display: block; visibility: hidden; }
+  @keyframes llega { from { opacity: 0; transform: translateY(calc(var(--dir, 0) * 90px)) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes sale { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(calc(var(--dir, 0) * -60px)) scale(.985); } }
+  .pildora { position: relative; }
+  .pildora::after { content: ""; position: absolute; left: 34px; right: 34px; bottom: -1px; height: 2px; border-radius: 2px; opacity: 0; transition: opacity .2s; background: linear-gradient(90deg, transparent, var(--punto), transparent) no-repeat 0 0 / 34% 100%; }
+  body.cargando .pildora::after { opacity: 1; animation: corre 1s ease-in-out infinite alternate; }
+  @keyframes corre { from { background-position: 0 0; } to { background-position: 100% 0; } }
+  nav a { position: relative; z-index: 1; }
+  #ind { position: absolute; left: 0; top: 50%; height: 38px; margin-top: -19px; width: 0; border-radius: 999px; background: #e9e6dd; opacity: 0; transition: transform .5s cubic-bezier(.3, 1.25, .4, 1), width .45s cubic-bezier(.3, .9, .3, 1), opacity .25s; }
+  @media (min-width: 1041px) { nav { position: relative; } nav a[aria-current=page]:not(.boton) { background: transparent; } }
+  @media (max-width: 1040px) { #ind { display: none; } body.menu nav { animation: baja .28s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 90% 0; } }
+  @keyframes baja { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+
+  /* ---- brillos en botones ---- */
+  .boton, button.pri, .fin { background-size: 260% 100%, auto, auto !important; background-repeat: no-repeat !important; position: relative; }
+  .boton:hover, .boton:focus-visible, button.pri:hover { animation: barrido .95s cubic-bezier(.3, .1, .3, 1); }
+  @keyframes barrido { from { background-position: 100% 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 0 0; } }
+  .acc .boton { animation: barrido 1.2s cubic-bezier(.3, .1, .3, 1) 1.1s 1 backwards; } .acc .boton:hover { animation: barrido2 .95s cubic-bezier(.3, .1, .3, 1); }
+  @keyframes barrido2 { from { background-position: 100% 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 0 0; } }
+  .fin { background: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.4) 50%, transparent 58%), var(--res); } .fin { animation: barrido 1.3s ease-in-out 1.9s 1 backwards; }
+  .boton::before, .boton::after { content: ""; position: absolute; width: 15px; height: 15px; background: var(--punto); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; pointer-events: none; }
+  .boton::before { top: -8px; right: 16px; } .boton::after { bottom: -6px; left: 20px; width: 11px; height: 11px; }
+  .boton:hover::before, .boton:focus-visible::before { animation: titila 1.3s ease-in-out infinite; } .boton:hover::after, .boton:focus-visible::after { animation: titila 1.3s ease-in-out .45s infinite; }
+  @keyframes titila { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+  .boton svg { transition: transform .3s cubic-bezier(.3, 1.4, .4, 1); } .boton:hover svg { transform: translateX(5px); }
+  .boton:active, .claro:active { transform: scale(.97); } .claro { transition: background .25s, border-color .25s, transform .15s; }
+
+  /* luz que sigue al cursor en el panel oscuro */
+  .panel { position: relative; } .panel::before { content: ""; position: absolute; inset: 0; padding: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(127,220,174,.16), transparent 70%); } .panel:hover::before { opacity: 1; }
+  .paso > svg { transition: transform .35s cubic-bezier(.3, 1.5, .4, 1), color .3s; } .paso:hover > svg { transform: translateY(-3px) scale(1.12); color: #7fdcae; }
+  #modal.on .box { animation: llega .35s cubic-bezier(.2, .8, .2, 1) both; }
+
+  @media (max-width: 1320px) { .fl { right: -8px; } .demo li:nth-child(n+2) { padding-right: 112px; } }
+  @media (max-width: 1120px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } .panel .intro { grid-column: 1 / -1; padding: 32px 28px 24px; } .paso { border-left: 0; border-top: 1px solid rgba(255,255,255,.15); } .paso:nth-child(odd) { border-left: 1px solid rgba(255,255,255,.15); } .panel > .paso { padding: 24px 28px; } .paso h3 { margin-top: 16px; } }
+  @media (max-width: 1040px) {
+    #abrirMenu { display: block; } .pildora { padding: 6px 6px 6px 16px; position: relative; }
+    nav { display: none; position: absolute; top: calc(100% + 8px); left: 0; right: 0; flex-direction: column; align-items: stretch; background: #fffefb; border: 1px solid var(--line); border-radius: 24px; padding: 10px; box-shadow: var(--sombra); } body.menu nav { display: flex; } nav a { padding: 12px 16px; font-size: 16px; } nav a.boton { margin: 6px 0 0; justify-content: center; }
+  }
+  @media (max-width: 860px) { .portada { grid-template-columns: 1fr; } .fila { grid-template-columns: 1fr; } .demo { max-width: 520px; } .cab { margin-top: 52px; } }
+  @media (max-width: 560px) { .fl { display: none; } .demo li:nth-child(n+2) { padding-right: 16px; } .kpis, .panel { grid-template-columns: 1fr; } .panel { border-radius: 28px; } .paso:nth-child(odd) { border-left: 0; } .fn, .esc .fn { grid-template-columns: 1fr; } .acc > * { flex: 1 1 100%; justify-content: center; } .kpi, .card { padding: 20px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="pildora">
+    <a class="marca" href="#inicio"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="10" fill="#161617"/><circle cx="15" cy="15" r="8" fill="none" stroke="#fff" stroke-width="2"/><path d="M11.500 15.200l2.600 2.500 4.600-5.200" fill="none" stroke="#4cc38a" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>HoraÚtil</a>
+    <button id="abrirMenu" aria-controls="menu" aria-expanded="false">Menú</button>
+    <nav id="menu" aria-label="Menú"><span id="ind" aria-hidden="true"></span>
+      <a href="#inicio">Inicio</a>
+      <a href="#riesgo">Riesgo</a>
+      <a href="#recordatorios">Recordatorios</a>
+      <a href="#mapa">Cercanía</a>
+      <a href="#aps">CESFAM</a>
+      <a href="#simulacion">Escenarios</a>
+      <a href="#simulador">¿Qué pasa si…?</a>
+      <a class="boton" href="#capacitacion">Capacitación n8n</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+    <section id="inicio"><div class="in">
+      <div class="portada">
+        <div>
+          <h1>Recuperamos las horas médicas que hoy se pierden.</h1>
+          <p>HoraÚtil recuerda las citas, ofrece las horas libres a quienes alcanzan a llegar y pide ayuda al CESFAM cuando no se logra ubicar a una persona.</p>
+          <div class="acc"><a class="boton" href="#recordatorios">Ver cómo funciona <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a><button class="claro" id="irTablero">Ver los resultados</button></div>
+          <ul class="tres">
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700"><path d="M4 5h16v11H9l-5 4z"/></svg>Avisa a tiempo</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>Reasigna la hora</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700"><circle cx="9" cy="8" r="4"/><path d="M2 20c1-4 4-6 7-6s6 2 7 6M16 4.500a4 4 0 0 1 0 7M18 14.500c2 .8 3.500 2.500 4 5.500"/></svg>No pierde a nadie</li>
+          </ul>
+        </div>
+        <figure class="demo" aria-label="Ejemplo de una hora que se libera y se reasigna">
+          <div class="ti">Una hora liberada <span><i class="pt"></i>Ejemplo</span></div>
+          <ol>
+            <li><i class="pt"></i><b>1. Alguien avisa que no irá</b><q>No podré ir. ANULO</q></li>
+            <li><b>2. Se busca un reemplazo</b>Se ofrece a 5 personas de la lista que alcanzan a llegar.<br><em>Ofertas enviadas</em></li>
+            <li><i class="pt"></i><b>3. La hora se asigna</b>Se la queda la primera persona que responde SÍ.<br><em>Cita confirmada</em></li>
+          </ol>
+          <div class="fin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.700L16 9.500"/></svg>Hora reasignada<span>10:24</span></div>
+          <div class="fl" aria-hidden="true">
+            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Agenda</span>
+            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700"><path d="M4 5h16v11H9l-5 4z"/></svg>WhatsApp</span>
+            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700"><path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Distancia</span>
+          </div>
+        </figure>
+      </div>
+      <div class="panel" id="pasos"></div>
+      <div class="cab" id="tablero">
+        <div><h2>De hoy a HoraÚtil</h2><p>Policlínico de Traumatología, un trimestre (junio a agosto de 2026). "Hoy" es el proceso por teléfono. "Con HoraÚtil" es la propuesta completa, simulada.</p></div>
+        <div class="seg" id="seg"><span class="pill" aria-hidden="true"></span><button data-v="S0" aria-pressed="true">Hoy</button><button data-v="S3" aria-pressed="false">Con HoraÚtil</button></div>
+      </div>
+      <div class="alerta bad" id="alerta" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><div id="alertaTxt"><b>Calculando…</b></div></div>
+      <div class="kpis cargando" id="kpis"></div>
+      <div class="fila">
+        <div class="card">
+          <h2>Embudo de reasignación</h2>
+          <p class="sub">Qué pasa con las horas que se liberan en el trimestre, etapa por etapa.</p>
+          <div class="ley"><span><i style="background:var(--hoy)"></i>Hoy</span><span><i style="background:var(--res)"></i>Con HoraÚtil</span></div>
+          <div id="embudo" class="cargando"></div>
+          <p class="fuga" id="fuga"></p>
+        </div>
+        <div class="card esc">
+          <h2>Horas recuperadas por trimestre</h2>
+          <p class="sub">Cada escenario suma una pieza de la propuesta.</p>
+          <div id="esc" class="cargando"></div>
+        </div>
+      </div>
+      <p class="nota">Indicadores "Hoy" calculados con datos reales (Reporte NSP, Contact Center y agendas bloqueadas, jun–ago 2026) y el modelo del proceso actual. "Con HoraÚtil" es una simulación con supuestos a validar en el piloto. Las metas son propuestas del equipo. Lista de espera y pacientes del mapa ficticios. Mapa © colaboradores de OpenStreetMap.</p>
+    </div></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTit"><div class="box">
+  <div class="row"><b id="mTit"></b><span><button class="pri" id="mCopiar">Copiar</button> <button id="mCerrar">Cerrar</button></span></div>
+  <div class="row" style="color:var(--mut);font-size:13px">Presiona Copiar. En n8n, crea un flujo nuevo, haz clic en el espacio en blanco y pega con Ctrl + V.</div>
+  <pre id="mTxt"></pre>
+</div></div>
+<script src="model.js"></script>
+<script>
+{
+  const PAGINAS = { recordatorios: "recordatorios.html", simulacion: "simulacion.html", mapa: "mapa.html", riesgo: "riesgo.html", aps: "aps.html", capacitacion: "capacitacion.html", simulador: "simulador.html" };
+  const PORARCHIVO = Object.fromEntries(Object.entries(PAGINAS).map(([k, v]) => [v, k]));
+  PORARCHIVO["index.html"] = "simulacion";
+  const main = document.getElementById("main"), frames = {};
+  const fmt = (x, d = 0) => x.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pc = (x, d = 0) => fmt(100 * x, d) + " %";
+  const horas = h => h < 1 ? fmt(h * 60) + " min" : fmt(h, h < 10 ? 1 : 0) + " h";
+
+  // ---------- Tablero ----------
+  const P = { ...PARAMS_BASE };
+  let R = null, VISTA = "S0";
+  // Metas propuestas por el equipo. dir: "max" = más es mejor; "min" = menos es mejor.
+  const KPI = [
+    { t: "Horas liberadas recuperadas", meta: 0.8, dir: "max", f: v => pc(v), metaTxt: "≥ 80 %", val: (s) => R.A[s].pct.media, det: s => `${fmt(R.A[s].recuperadas.media)} de ${fmt(R.A[s].liberadas.media)} horas liberadas` },
+    { t: "Recuperadas con aviso < 24 h", meta: 0.6, dir: "max", f: v => pc(v), metaTxt: "≥ 60 %", val: s => R.A[s].pct_lt24.media, det: () => "Las cancelaciones de último minuto" },
+    { t: "Tiempo hasta reasignar (mediana)", meta: 2, dir: "min", f: horas, metaTxt: "≤ 2 h", val: s => R.A[s].ttfMedianaH.media, det: () => "Desde que se libera la hora hasta que alguien la acepta" },
+    { t: "Tasa de inasistencia", meta: 0.15, dir: "min", f: v => pc(v, 1), metaTxt: "≤ 15 %", val: s => (P.nsp - (s === "S3" ? Math.round(P.nsp * P.conversionNSP) : 0)) / P.citasTrimestre, det: s => s === "S3" ? `La reconfirmación convierte ${fmt(Math.round(P.nsp * P.conversionNSP))} inasistencias en aviso` : `${fmt(P.nsp)} de ${fmt(P.citasTrimestre)} citas (dato real)` },
+    { t: "Desplazados por bloqueo avisados a tiempo", meta: 0.9, dir: "max", f: v => pc(v), metaTxt: "≥ 90 %", val: s => R.D[s].pct, det: s => `${fmt(R.D[s].sinAviso)} de ${fmt(P.desplazados)} pacientes llegarían a una consulta cerrada` },
+    { t: "Minutos al día del gestor", meta: 15, dir: "min", f: v => fmt(v, 1), metaTxt: "≤ 15 min", val: s => R.A[s].gestorMinDia.media, det: () => "Tiempo dedicado a reasignar horas liberadas" },
+  ];
+  const estado = (k, v) => { const ok = k.dir === "max" ? v >= k.meta : v <= k.meta; if (ok) return "ok"; const cerca = k.dir === "max" ? v >= k.meta * 0.85 : v <= k.meta * 1.15; return cerca ? "mid" : "bad"; };
+  const ICO = { ok: "✓ Cumple", mid: "≈ Cerca", bad: "✕ No cumple" };
+
+  function pintar() {
+    if (!R) return;
+    const s = VISTA, otro = s === "S0" ? "S3" : "S0";
+    document.getElementById("kpis").classList.remove("cargando");
+    const est = KPI.map(k => estado(k, k.val(s)));
+    document.getElementById("kpis").innerHTML = KPI.map((k, i) => {
+      const v = k.val(s), e = est[i];
+      let delta = "";
+      if (s === "S3") { const v0 = k.val("S0"), mejor = k.dir === "max" ? v > v0 : v < v0; delta = `<div class="delta${mejor ? " up" : ""}">${mejor ? "↗" : "→"} Hoy: ${k.f(v0)}</div>`; }
+      return `<div class="kpi"><div class="t"><span>${k.t}</span></div><div class="kv" style="color:${e === "ok" ? "var(--ok)" : "var(--ink)"}">${k.f(v)}</div><span class="chip ${e}">${ICO[e]} · Meta ${k.metaTxt}</span><div class="d">${k.det(s)}</div>${delta}</div>`;
+    }).join("");
+    const nOk = est.filter(e => e === "ok").length, faltan = KPI.filter((k, i) => est[i] !== "ok").map(k => k.t.toLowerCase());
+    const al = document.getElementById("alerta");
+    if (s === "S0") {
+      al.className = "alerta bad";
+      document.getElementById("alertaTxt").innerHTML = `<b>Hoy no se cumple ninguna de las ${KPI.length} metas</b>Se pierde el ${pc(1 - R.A.S0.pct.media)} de las horas que liberan los pacientes y ${fmt(R.D.S0.sinAviso)} personas por trimestre no se enteran a tiempo de que su médico no atenderá.`;
+    } else {
+      al.className = nOk === KPI.length ? "alerta ok" : "alerta mid";
+      document.getElementById("alertaTxt").innerHTML = `<b>Con HoraÚtil se cumplen ${nOk} de ${KPI.length} metas</b>${faltan.length ? "Todavía falta en: " + faltan.join(" y ") + ". Es la siguiente condición objetivo." : ""}`;
+    }
+    const seg = document.getElementById("seg"); seg.classList.toggle("prop", s === "S3");
+    seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === s));
+    moverPill();
+  }
+
+  function pintarFijo() {
+    const A = R.A;
+    const etapas = [["liberadas", "Horas liberadas", "por el paciente o por reconfirmación"], ["ofrecidas", "Ofrecidas", "se intentó contactar a alguien"], ["respondidas", "Alguien respondió", "contestó la llamada o el WhatsApp"], ["recuperadas", "Reasignadas", "un paciente la tomó"]];
+    const mx = Math.max(A.S0.liberadas.media, A.S3.liberadas.media);
+    document.getElementById("embudo").classList.remove("cargando");
+    document.getElementById("embudo").innerHTML = etapas.map(([k, n, d], i) => `<div class="fn"><div class="n">${n}<small>${d}</small></div><div class="barra">${["S0", "S3"].map(s => { const v = A[s][k].media, p = v / A[s].liberadas.media; return `<div class="fill ${s === "S0" ? "hoy" : "prop"}" style="width:${Math.max(4, v / mx * 100)}%;animation-delay:${0.15 * i + (s === "S3" ? 0.08 : 0)}s" title="${s === "S0" ? "Hoy" : "Con HoraÚtil"}: ${fmt(v)} (${pc(p)})">${fmt(v)}${i ? ` · ${pc(p)}` : ""}</div>`; }).join("")}</div></div>`).join("");
+    const perd = s => { let peor = null; for (let i = 1; i < etapas.length; i++) { const a = A[s][etapas[i - 1][0]].media, b = A[s][etapas[i][0]].media, c = 1 - b / Math.max(1, a); if (!peor || c > peor.c) peor = { c, de: etapas[i - 1][1].toLowerCase(), a: etapas[i][1].toLowerCase() }; } return peor; };
+    const p0 = perd("S0");
+    document.getElementById("fuga").innerHTML = `<b>Hoy la mayor fuga</b> está entre "${p0.de}" y "${p0.a}": se pierde el ${pc(p0.c)}. Por teléfono se ofrece a una persona a la vez: cuando por fin alguien contesta, muchas veces vive lejos o ya no alcanza a llegar. Con HoraÚtil se ofrece a varios a la vez, solo a quienes alcanzan a llegar.`;
+    const B = [["S0", "Hoy", "llamadas de a una"], ["S1", "Avisos", "WhatsApp a varios a la vez"], ["S2", "Cercanía", "+ zonas e inscritos"], ["S3", "HoraÚtil", "propuesta completa"]];
+    const m3 = A.S3.recuperadas.media;
+    document.getElementById("esc").classList.remove("cargando");
+    document.getElementById("esc").innerHTML = B.map(([id, n, d], i) => `<div class="fn"><div class="n">${n}<small>${d}</small></div><div class="barra"><div class="fill${id === "S3" ? " s3" : ""}" style="width:${A[id].recuperadas.media / m3 * 100}%;animation-delay:${0.12 * i}s">${fmt(A[id].recuperadas.media)}</div></div></div>`).join("") + `<p class="fuga"><b>${fmt(m3 / A.S0.recuperadas.media, 1)} veces</b> más horas que hoy. El salto más grande lo da pasar del teléfono al WhatsApp.</p>`;
+  }
+
+  const PASOS = [
+    ["riesgo", "1 · Prevenir", "Riesgo y reconfirmación", "A quién recordarle su cita y cuándo, para que avise antes si no puede venir.", "<b>42 %</b> de las inasistencias están en el nivel alto", ["recordatorios", "Ver cómo corre solo →"]],
+    ["mapa", "2 · Reasignar", "Ofertas por cercanía", "La hora liberada se ofrece por WhatsApp a varios pacientes que alcanzan a llegar.", "<b>5 % → 98 %</b> de avisos < 24 h recuperados"],
+    ["aps", "3 · No perder a nadie", "CESFAM y automatización", "Si no se ubica al paciente, se le pide a su CESFAM que lo busque. Cada funcionario puede automatizar sus tareas internas con n8n.", "<b>4 ejemplos</b> y un manual para aprender", ["capacitacion", "Ver el manual →"]],
+    ["simulacion", "4 · Medir y decidir", "Simulación y supuestos", "Cuánto mejora cada pieza y qué pasa si los supuestos fallan.", "<b>5 ×</b> lo de hoy, aun en el escenario pesimista", ["simulador", "¿Qué pasa si…? →"]],
+  ];
+  const IC = ['<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'];
+  document.getElementById("pasos").innerHTML = `<div class="intro"><h2>Menos horas perdidas. Menos trabajo a mano.</h2><p>Cada parte resuelve un momento distinto: antes de la cita, cuando la hora se libera, cuando no se ubica a alguien y al decidir qué mejorar.</p></div>` + PASOS.map(([id, e, t, p, k, extra], i) => `<a class="paso" href="#${id}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" aria-hidden="true">${IC[i]}</svg><h3>${t}</h3><p>${p}</p><div class="k">${k}</div><div class="ir"><span>Abrir →</span>${extra ? `<span data-ir="${extra[0]}">${extra[1]}</span>` : ""}</div></a>`).join("");
+  document.querySelectorAll("#menu a").forEach(a => a.addEventListener("click", () => { document.body.classList.remove("menu"); document.getElementById("abrirMenu").setAttribute("aria-expanded", "false"); }));
+  document.getElementById("irTablero").onclick = () => document.getElementById("tablero").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  document.querySelectorAll("[data-ir]").forEach(s => s.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); location.hash = s.dataset.ir; }));
+
+  const moverPill = () => { const seg = document.getElementById("seg"), b = seg.querySelector("button[aria-pressed=true]"), pill = seg.querySelector(".pill"); pill.style.width = b.offsetWidth + "px"; pill.style.transform = `translateX(${b.offsetLeft - 4}px)`; };
+  document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { VISTA = b.dataset.v; pintar(); });
+
+  setTimeout(() => {
+    const ex = correrExperimento(P, ESCENARIOS, P.replicas);
+    R = { A: ex.agregados, D: correrDesplazados(P, ESCENARIOS, P.replicas) };
+    pintar(); pintarFijo();
+  }, 60);
+
+  // ---------- Modal para los JSON de n8n ----------
+  const modal = document.getElementById("modal");
+  async function verArchivo(url) {
+    document.getElementById("mTit").textContent = url.split("/").pop();
+    document.getElementById("mTxt").textContent = "Cargando…";
+    modal.classList.add("on"); document.getElementById("mCerrar").focus();
+    try { document.getElementById("mTxt").textContent = await (await fetch(url)).text(); } catch { document.getElementById("mTxt").textContent = "No se pudo cargar el archivo."; }
+  }
+  document.getElementById("mCerrar").onclick = () => modal.classList.remove("on");
+  modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("on"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { modal.classList.remove("on"); cerrarMenu(); } });
+  document.getElementById("mCopiar").onclick = async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(document.getElementById("mTxt").textContent); b.textContent = "Copiado"; } catch { b.textContent = "Selecciona y copia"; }
+    setTimeout(() => (b.textContent = "Copiar"), 2000);
+  };
+
+  // ---------- Destellos al presionar (también dentro de las páginas) ----------
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+  function destellos(doc, x, y) {
+    if (quieto.matches) return;
+    for (let i = 0; i < 9; i++) {
+      const s = doc.createElement("i"), t = 7 + Math.random() * 9, a = Math.PI * 2 * (i + Math.random() * .6) / 9, d = 30 + Math.random() * 38;
+      s.setAttribute("aria-hidden", "true");
+      s.style.cssText = `position:fixed;left:${x - t / 2}px;top:${y - t / 2}px;width:${t}px;height:${t}px;background:${["#4cc38a", "#1f8455", "#c9c5b8"][i % 3]};clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);pointer-events:none;z-index:9999`;
+      doc.body.appendChild(s);
+      s.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1) rotate(90deg)`, opacity: 1, offset: .55 }, { transform: `translate(${Math.cos(a) * d * 1.25}px,${Math.sin(a) * d * 1.25 + 8}px) scale(0) rotate(160deg)`, opacity: 0 }], { duration: 620 + Math.random() * 260, easing: "cubic-bezier(.2,.7,.3,1)" });
+      setTimeout(() => s.remove(), 900);
+    }
+  }
+  const brillar = doc => doc.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".boton, button.pri, button.primary, a.manual, #seg button[data-v=S3], #bFin"); if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(); destellos(doc, e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2);
+  }, true);
+  brillar(document);
+  const panel = document.getElementById("pasos");
+  panel.addEventListener("pointermove", e => { const r = panel.getBoundingClientRect(); panel.style.setProperty("--mx", e.clientX - r.left + "px"); panel.style.setProperty("--my", e.clientY - r.top + "px"); });
+
+  function enlazar(fr) {
+    let doc; try { doc = fr.contentDocument; } catch { return; }
+    if (!doc) return;
+    brillar(doc);
+    doc.addEventListener("click", e => {
+      const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+      const href = a.getAttribute("href");
+      if (a.hasAttribute("download")) { e.preventDefault(); verArchivo(href); return; }
+      const dest = PORARCHIVO[href.split("#")[0]];
+      if (dest) { e.preventDefault(); location.hash = dest; }
+    }, true);
+  }
+
+  // ---------- Menú en teléfono ----------
+  const btnMenu = document.getElementById("abrirMenu");
+  const cerrarMenu = () => { document.body.classList.remove("menu"); btnMenu.setAttribute("aria-expanded", "false"); };
+  btnMenu.onclick = () => { const on = document.body.classList.toggle("menu"); btnMenu.setAttribute("aria-expanded", on); };
+
+  // ---------- Cambio de pestaña ----------
+  const ORDEN = [...document.querySelectorAll("#menu a")].map(a => a.getAttribute("href").slice(1)), elDe = id => id === "inicio" ? document.getElementById("inicio") : frames[id];
+  let actual = null, destino = null;
+  const moverInd = () => { const a = document.querySelector("#menu a[aria-current]"), n = document.getElementById("ind"); if (!a || a.classList.contains("boton")) { n.style.opacity = 0; return; } n.style.opacity = 1; n.style.width = a.offsetWidth + "px"; n.style.transform = `translateX(${a.offsetLeft}px)`; };
+  function activar(id) {
+    if (id !== destino) return;
+    document.body.classList.remove("cargando");
+    if (id === actual) return;
+    const sale = actual && elDe(actual), el = elDe(id);
+    main.style.setProperty("--dir", actual ? Math.sign(ORDEN.indexOf(id) - ORDEN.indexOf(actual)) : 0);
+    if (sale) { sale.classList.remove("on"); if (!quieto.matches) { sale.classList.add("sale"); sale._t = setTimeout(() => sale.classList.remove("sale"), 340); } }
+    clearTimeout(el._t); el.classList.remove("sale", "carga"); el.classList.add("on"); actual = id;
+    if (id === "inicio") requestAnimationFrame(moverPill);
+    else try { el.contentWindow.dispatchEvent(new Event("resize")); } catch {}
+  }
+
+  function mostrar() {
+    let id = location.hash.slice(1);
+    if (id !== "inicio" && !PAGINAS[id]) id = "inicio";
+    document.querySelectorAll("#menu a").forEach(a => a.getAttribute("href") === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    destino = id; moverInd();
+    if (id !== "inicio" && !frames[id]) {
+      const fr = document.createElement("iframe");
+      fr.src = PAGINAS[id]; fr.title = document.querySelector(`#menu a[href="#${id}"]`).textContent;
+      fr.setAttribute("allow", "clipboard-write");
+      // La página anterior sigue a la vista hasta que la nueva está lista
+      const lista = () => { fr._ok = true; activar(id); };
+      fr.addEventListener("load", () => { enlazar(fr); lista(); }); setTimeout(lista, 2000);
+      fr.className = "carga"; main.appendChild(fr); frames[id] = fr;
+    }
+    cerrarMenu();
+    const listo = id === "inicio" || frames[id]._ok;
+    document.body.classList.toggle("cargando", !listo);
+    if (listo) activar(id);
+  }
+  window.addEventListener("hashchange", mostrar);
+  window.addEventListener("resize", () => { moverPill(); moverInd(); });
+  if (document.fonts) document.fonts.ready.then(() => { moverPill(); moverInd(); });
+  mostrar();
+}
+</script>
+</body>
+</html>

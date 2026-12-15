@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVP · Reemplazo de horas por cercanía · HSP Coquimbo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --series-2: #f47230; --good: #0aac23; --good-text: #006c10; --critical: #dc3c3d;
+    --z1: #0f4a96; --z2: #2370cd; --z3: #519ced; --z4: #84b9f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --border: rgba(255,255,255,0.10); --series-1: #338ced; --series-2: #e76624; --good-text: #53c556;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  .viz-root { display: grid; grid-template-columns: 460px 1fr; height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--text-primary); font-size: 13px; }
+  #side { overflow-y: auto; padding: 14px 16px; border-right: 1px solid var(--border); }
+  #map { height: 100%; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  .sub { color: var(--text-secondary); font-size: 12px; margin: 0 0 10px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .banner { font-size: 11.5px; color: var(--text-secondary); }
+  label { display: block; font-size: 12px; color: var(--text-secondary); margin: 8px 0 3px; }
+  select, input[type=range] { width: 100%; }
+  select { font: inherit; padding: 5px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  button.primary { background: var(--series-1); color: #fff; border-color: transparent; }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 7px; }
+  .kpi .v { font-size: 18px; font-weight: 600; }
+  .kpi .l { font-size: 11px; color: var(--text-secondary); }
+  .funnel div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 4px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  th:nth-child(2), td:nth-child(2) { text-align: left; white-space: normal; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  tr.win td { font-weight: 700; color: var(--good-text); }
+  tr.hover td { background: var(--grid); }
+  .num { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; align-items: center; justify-content: center; background: var(--series-2); color: #fff; font-size: 10.5px; font-weight: 700; }
+  tr.win .num { background: var(--good); }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-secondary); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1px solid #fff; }
+  .log div { padding: 3px 0; border-bottom: 1px dashed var(--grid); }
+  .ok { color: var(--good-text); font-weight: 600; }
+  .bad { color: var(--critical); font-weight: 600; }
+  .hicon { background: #191919; color: #fff; border: 2px solid #fff; border-radius: 6px; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .cicon { border-radius: 50%; color: #fff; font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  .leaflet-container { font: inherit; }
+  .cob { margin-top: 10px; padding: 9px 11px; border-radius: 8px; background: rgba(31, 132, 85, .12); border: 1px solid rgba(31, 132, 85, .35); font-size: 12.5px; line-height: 1.45; }
+  .cob b { color: #1a7049; }
+
+  #cardCand th:nth-child(4), #cardCand td:nth-child(4), #cardCand th:nth-child(5), #cardCand td:nth-child(5), #cardCand th:nth-child(7), #cardCand td:nth-child(7) { display: none; }
+  @media (max-width: 800px) { .viz-root { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height: auto; } }
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div class="viz-root" style="--series-2:#b87512">
+<div id="side">
+  <h1>Se libera una hora: ¿quién alcanza a llegar?</h1>
+  <p class="sub">Libera una hora y mira a quién se le ofrece en el mapa. Pacientes ficticios.</p>
+
+  <div class="card">
+    <h2>1 · Se libera una hora</h2>
+    <label>Subespecialidad de la agenda</label>
+    <select id="sub"></select>
+    <label>Tiempo hasta la cita: <b id="leadTxt"></b></label>
+    <input type="range" id="lead" min="1" max="96" step="1" value="3">
+    <div class="sub" id="leadHint" style="margin-top:4px"></div>
+    <label>Cómo viaja el paciente</label>
+    <select id="modo"><option value="tp">Transporte público (estimado)</option><option value="auto">Auto</option></select>
+    <label>Tiempo para ver el mensaje, responder y salir de casa: <b id="prepTxt">30 min</b></label>
+    <input type="range" id="prep" min="0" max="90" step="5" value="30">
+    <div class="cob" id="cobInfo"></div>
+    <div class="row">
+      <button class="primary" id="btnLiberar">Liberar hora y buscar reemplazo</button>
+      <button id="btnSim" disabled>Simular respuestas</button>
+    </div>
+  </div>
+
+  <div class="card" id="cardFunnel" style="display:none">
+    <h2>2 · Quién puede tomarla</h2>
+    <div class="funnel" id="funnel"></div>
+    <div class="kpis" style="margin-top:10px" id="kpiOferta"></div>
+  </div>
+
+  <div class="card" id="cardCand" style="display:none">
+    <h2>3 · Ofertas enviadas por WhatsApp</h2>
+    <p class="sub">En el orden del hospital (prioridad y antigüedad), solo a quienes alcanzan a llegar.</p>
+    <table><thead><tr><th>#</th><th>Sector</th><th>Auto<br>(OSRM)</th><th>T. públ.<br>(modelo)</th><th>Holgura</th><th>P(resp)<br>× P(acep)</th><th>Acum.</th></tr></thead><tbody id="tbCand"></tbody></table>
+  </div>
+
+  <div class="card" id="cardRes" style="display:none">
+    <h2>4 · Resultado</h2>
+    <div class="kpis" id="kpiRes"></div>
+    <div class="log" id="log" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Sesión</h2>
+    <div class="kpis" id="kpiSesion"></div>
+    <p class="sub" style="margin-top:8px" id="compara"></p>
+    <label style="margin-top:6px"><input type="checkbox" id="chkAll"> Mostrar toda la lista de espera (todas las subespecialidades)</label>
+    <div class="legend" style="margin-top:8px">
+      <span><i style="background:var(--z1)"></i>Z1 &lt; 20 min</span><span><i style="background:var(--z2)"></i>Z2 20–40</span><span><i style="background:var(--z3)"></i>Z3 40–90</span><span><i style="background:var(--z4)"></i>Z4 &gt; 90</span>
+    </div>
+    <p class="sub" style="margin-top:6px">Zona = tiempo de viaje hasta el HSP en el modo elegido. Área verde = cobertura: desde dónde se alcanza a llegar antes de la cita (más intenso = más cerca).</p>
+    <p class="sub" style="margin-top:6px">Datos simulados: 3.407 pacientes ficticios ubicados en calles reales de su sector (no son domicilios reales). Tiempos en auto calculados con OSRM sobre OpenStreetMap; transporte público estimado como 20 min de caminata y espera + 2,2 × auto en el tramo urbano + 1,3 × auto en el interurbano (supuesto). Probabilidades de respuesta y aceptación son supuestos. <span id="txtRutas"></span></p>
+  </div>
+</div>
+<div id="map"></div>
+</div>
+<script src="model.js"></script>
+<script>
+const P = { ...PARAMS_BASE };
+const HSP = [-29.9680, -71.3373];
+// Resuelve la variable a un color concreto (light-dark() no lo entiende el canvas del mapa)
+const css = v => { const e = document.createElement("span"); e.style.color = `var(${v})`; document.querySelector(".viz-root").appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+const ZCOL = { Z1: css("--z1"), Z2: css("--z2"), Z3: css("--z3"), Z4: css("--z4") };
+const fmt = (x, d = 0) => isNaN(x) ? "–" : x.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pc = (x, d = 0) => fmt(100 * x, d) + " %";
+const hm = h => h < 24 ? `${fmt(h)} h` : `${fmt(Math.floor(h / 24))} d ${fmt(h % 24)} h`;
+
+// ---------- Población (misma semilla que la réplica 1 de la simulación) ----------
+const pob = genPoblacion(P, P.semilla);
+pob.forEach(p => { p._tel = p.tel; p._opt = p.uOpt < P.optIn[p.zona]; p._asig = false; });
+const pResp = opt => Math.min(1, opt ? P.pRespOpt : P.pResp);
+const pAcc = (p, remMin, opt) => Math.min(1, (opt ? P.pAccOpt : P.pAcc) * Math.exp(-p.travel / P.escalaViaje) * (remMin < 24 * 60 && !opt ? P.factorCorto : 1));
+
+// ---------- Mapa ----------
+const map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([-29.975, -71.31], 12);
+// Modo sin conexión (versión publicada): mosaicos guardados junto a la página (z8–z13) y rutas precalculadas por sector.
+// Si no existen, se usan los mosaicos de OpenStreetMap y OSRM en línea.
+const OFFLINE = fetch("tiles/12/1235/2404.png").then(r => r.ok).catch(() => false);
+let RUTAS_SECTOR = null;
+OFFLINE.then(async off => {
+  if (off) {
+    document.getElementById("txtRutas").textContent = "Rutas en auto precalculadas por sector (el último tramo es aproximado).";
+    map.setMinZoom(8); map.setMaxZoom(13); map.setMaxBounds([[-32.2, -72.2], [-29.2, -70.0]]);
+    L.tileLayer("tiles/{z}/{x}/{y}.png", { minZoom: 8, maxZoom: 13, errorTileUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", attribution: "© colaboradores de OpenStreetMap · rutas y tiempos OSRM precalculados" }).addTo(map);
+  } else {
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap · rutas OSRM" }).addTo(map);
+  }
+  try { RUTAS_SECTOR = await (await fetch("datos/rutas_sector.json")).json(); } catch { RUTAS_SECTOR = null; }
+});
+function rutaSector(p) {
+  const r = RUTAS_SECTOR && RUTAS_SECTOR[p.sector]; if (!r) return null;
+  const rad = x => x * Math.PI / 180, dLat = rad(r.lat - p.lat), dLon = rad(r.lon - p.lon);
+  const km = 2 * 6371 * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(rad(p.lat)) * Math.cos(rad(r.lat)) * Math.sin(dLon / 2) ** 2)) * 1.3;
+  return { coords: [[p.lat, p.lon], ...r.coords], min: r.min + km / 30 * 60, km: r.km + km, aprox: true };
+}
+L.marker(HSP, { icon: L.divIcon({ className: "hicon", html: "H", iconSize: [28, 28] }), zIndexOffset: 1000 }).addTo(map)
+  .bindTooltip("<b>Hospital San Pablo de Coquimbo</b><br>Policlínico de Traumatología", { direction: "top", offset: [0, -14] });
+// ---------- Ubicaciones en calles reales + tiempos desde el hospital (precalculados con OSRM) ----------
+let MODO = "tp", COB = null;
+// [SUP] Transporte público: 20 min de caminata y espera + 2,2 × auto en tramos urbanos (micros con paradas y trasbordos)
+// + 1,3 × auto en el tramo interurbano (buses directos), p. ej. La Serena centro ~50 min, Ovalle ~2,5 h, Illapel ~4,5 h.
+const tpDeAuto = a => Math.round(20 + 2.2 * Math.min(a, 30) + 1.3 * Math.max(0, a - 30));
+const prepMin = () => +document.getElementById("prep").value;   // [SUP] ver el mensaje, responder y salir de casa
+const tiempoModo = a => MODO === "auto" ? Math.round(a) : tpDeAuto(a);
+const NOMBRE_MODO = () => MODO === "auto" ? "en auto" : "en transporte público (estimado)";
+const limiteCob = () => +document.getElementById("lead").value * 60 - P.bufferMin - prepMin();
+function decodePoly(s) {
+  const out = []; let i = 0, lat = 0, lon = 0;
+  while (i < s.length) {
+    for (const k of [0, 1]) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) lon += d; else lat += d; }
+    out.push([lat / 1e5, lon / 1e5]);
+  }
+  return out;
+}
+// Capa de cobertura: cada celda de la grilla se pinta si desde ahí se alcanza a llegar antes de la cita.
+const CapaCob = L.GridLayer.extend({
+  createTile(coords) {
+    const t = document.createElement("canvas"), s = this.getTileSize(); t.width = s.x; t.height = s.y;
+    if (!COB) return t;
+    const ctx = t.getContext("2d"), nw = coords.scaleBy(s), lim = limiteCob();
+    const dib = (cells, paso) => {
+      for (const c of cells) {
+        const tm = tiempoModo(c[2]); if (tm > lim) continue;
+        const a = map.project([c[0] + paso / 2, c[1] - paso / 2], coords.z).subtract(nw), b = map.project([c[0] - paso / 2, c[1] + paso / 2], coords.z).subtract(nw);
+        if (b.x < 0 || b.y < 0 || a.x > s.x || a.y > s.y) continue;
+        const f = Math.min(1, tm / Math.max(1, lim));
+        ctx.fillStyle = `rgba(31, 132, 85, ${(0.55 - 0.3 * f).toFixed(3)})`;
+        // Bordes redondeados igual en celdas vecinas: sin huecos ni líneas superpuestas
+        const x0 = Math.round(a.x), y0 = Math.round(a.y);
+        ctx.fillRect(x0, y0, Math.round(b.x) - x0, Math.round(b.y) - y0);
+      }
+    };
+    dib(COB.gruesa.celdas, COB.gruesa.paso); dib(COB.fina.celdas, COB.fina.paso);
+    return t;
+  }
+});
+const capaCob = new CapaCob({ zIndex: 3, opacity: 1 }).addTo(map);
+function infoCob() {
+  const lim = limiteCob(), sub = document.getElementById("sub").value;
+  const dentro = pob.filter(p => !p._asig && p.sub === sub && p.travel <= lim).length;
+  const tot = pob.filter(p => !p._asig && p.sub === sub).length;
+  document.getElementById("cobInfo").innerHTML = lim <= 0 ? "Con este aviso nadie alcanza a llegar." :
+    `<b>Cobertura:</b> quedan ${hm(+document.getElementById("lead").value)} para la cita. Descontando ${prepMin()} min para responder y salir y ${P.bufferMin} min de admisión, llega quien está a <b>≤ ${fmt(lim)} min ${NOMBRE_MODO()}</b> del hospital. Dentro del área verde: <b>${fmt(dentro)} de ${fmt(tot)}</b> pacientes de ${sub}.`;
+}
+async function cargarDatos() {
+  try {
+    const [pts, cob] = await Promise.all([fetch("datos/puntos_mapa.json").then(r => r.json()), fetch("datos/cobertura_hsp.json").then(r => r.json())]);
+    const idx = {};
+    for (const p of pob.slice().sort((a, b) => a.id - b.id)) {
+      const lst = pts[p.sector]; if (!lst || !lst.length) continue;
+      const k = idx[p.sector] = (idx[p.sector] ?? -1) + 1, q = lst[k % lst.length];
+      p.lat = q[0]; p.lon = q[1]; p.auto = q[2]; p.km = q[3]; p.poly = q[4] || null;
+    }
+    COB = cob;
+    document.getElementById("txtRutas").textContent = pts[Object.keys(pts)[0]][0][4] ? "Las rutas que se dibujan son las reales en auto, calle por calle." : "";
+  } catch (e) { console.warn("Sin datos precalculados del mapa", e); }
+  aplicarModo();
+}
+function aplicarModo() {
+  MODO = document.getElementById("modo").value;
+  for (const p of pob) if (p.auto != null) { p.travel = tiempoModo(p.auto); p.zona = zonaDe(p.travel); }
+  dibujarPoblacion(); capaCob.redraw(); infoCob();
+}
+
+const capaPob = L.layerGroup().addTo(map), capaRutas = L.layerGroup().addTo(map), capaCand = L.layerGroup().addTo(map);
+
+const subs = P.subesp.map(s => s[0]);
+document.getElementById("sub").innerHTML = subs.map(s => `<option>${s}</option>`).join("");
+
+function dibujarPoblacion() {
+  capaPob.clearLayers();
+  const sub = document.getElementById("sub").value, all = document.getElementById("chkAll").checked;
+  for (const p of pob) {
+    if (!all && p.sub !== sub) continue;
+    L.circleMarker([p.lat, p.lon], { radius: 3.5, weight: 0.6, color: "#fff", fillColor: p._asig ? "#9c9c9c" : ZCOL[p.zona], fillOpacity: p._asig ? 0.5 : 0.85 })
+      .bindTooltip(`<b>Paciente #${p.id}</b> · ${p.sector}<br>${p.zona} · ~${p.travel} min ${NOMBRE_MODO()}${p.auto != null ? ` (auto: ${fmt(p.auto)} min, ${fmt(p.km, 1)} km)` : ""}<br>${p.sub} · prioridad ${p.prioridad} · ${p.dias} días en espera<br>WhatsApp: ${p.wsp ? "sí" : "no"} · teléfono válido: ${p._tel ? "sí" : "no"} · inscrito poco aviso: ${p._opt ? "sí" : "no"}${p._asig ? "<br><b>Ya reasignado</b>" : ""}`)
+      .addTo(capaPob);
+  }
+}
+
+// ---------- Rutas OSRM (auto) ----------
+const cacheRuta = new Map();
+async function ruta(p) {
+  if (cacheRuta.has(p.id)) return cacheRuta.get(p.id);
+  let out = null;
+  if (p.poly) { out = { coords: decodePoly(p.poly), min: p.auto, km: p.km }; cacheRuta.set(p.id, out); return out; }
+  if (await OFFLINE) { out = rutaSector(p); cacheRuta.set(p.id, out); return out; }
+  try {
+    const u = `https://router.project-osrm.org/route/v1/driving/${p.lon},${p.lat};${HSP[1]},${HSP[0]}?overview=full&geometries=geojson`;
+    const r = await fetch(u); const j = await r.json();
+    if (j.routes && j.routes[0]) out = { coords: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), min: j.routes[0].duration / 60, km: j.routes[0].distance / 1000 };
+  } catch (e) { out = rutaSector(p); }
+  cacheRuta.set(p.id, out);
+  return out;
+}
+
+// ---------- Lógica de selección (igual al escenario S2 del modelo) ----------
+let slot = null, sesion = { liberadas: 0, recuperadas: 0, mensajes: 0, minutos: [] };
+function seleccionar(tMin) {
+  const rem = slot.leadH * 60 - tMin, corto = rem < 24 * 60;
+  const st = { lista: 0, contacto: 0, llegan: 0, inscritos: 0 };
+  const c = []; let q = 1;
+  for (const p of pob) {
+    if (p._asig || p.sub !== slot.sub) continue; st.lista++;
+    if (!(p.wsp && p._tel)) continue; st.contacto++;
+    if (rem < p.travel + P.bufferMin + prepMin()) continue; st.llegan++;
+    if (corto && !p._opt) continue; st.inscritos++;
+    if (slot.ofrecidos.has(p.id)) continue;
+    if (c.length < P.Nmax && 1 - q < P.objetivoLlenado) {
+      const opt = p._opt && corto, pr = pResp(opt), pa = pAcc(p, rem, opt);
+      q *= 1 - pr * pa;
+      c.push({ p, pr, pa, cum: 1 - q, opt, n: slot.cands.length + c.length + 1, ola: slot.ola });
+    }
+  }
+  return { c, st, rem, corto, pLleno: 1 - q };
+}
+
+function iconoCand(n, win) { return L.divIcon({ className: "cicon", html: n, iconSize: [22, 22], }); }
+function pintarIcono(m, col) { const el = m.getElement(); if (el) el.style.background = col; }
+
+async function mostrarOla(sel) {
+  const tb = document.getElementById("tbCand");
+  for (const k of sel.c) {
+    slot.cands.push(k); slot.ofrecidos.add(k.p.id);
+    const tr = document.createElement("tr"); tr.id = "row" + k.p.id;
+    tr.innerHTML = `<td><span class="num">${k.n}</span></td><td>${k.p.sector}<br><span style="color:var(--text-secondary)">${k.p.zona} · prio ${k.p.prioridad} · ${k.p.dias} d${k.ola > 0 ? " · ola " + (k.ola + 1) : ""}</span></td><td class="auto">…</td><td>${k.p.travel} min</td><td>${fmt(sel.rem - k.p.travel - P.bufferMin)} min</td><td>${pc(k.pr)} × ${pc(k.pa)}</td><td>${pc(k.cum)}</td>`;
+    tb.appendChild(tr);
+    const m = L.marker([k.p.lat, k.p.lon], { icon: iconoCand(k.n), zIndexOffset: 500 }).addTo(capaCand);
+    pintarIcono(m, css("--series-2"));
+    k.marker = m;
+    const tip = () => `<b>#${k.n} · Paciente ${k.p.id}</b> · ${k.p.sector}<br>${k.r ? `Auto${k.r.aprox ? " (ruta del sector, aprox.)" : ""}: ${fmt(k.r.min)} min · ${fmt(k.r.km, 1)} km<br>` : ""}Transporte público (modelo): ${k.p.travel} min<br>P(responde) ${pc(k.pr)} · P(acepta) ${pc(k.pa)}`;
+    m.bindTooltip(tip);
+    tr.onmouseenter = () => { tr.classList.add("hover"); m.openTooltip(); if (k.line) k.line.setStyle({ weight: 6 }); };
+    tr.onmouseleave = () => { tr.classList.remove("hover"); m.closeTooltip(); if (k.line) k.line.setStyle({ weight: k.win ? 6 : 3 }); };
+  }
+  document.getElementById("cardCand").style.display = "";
+  // rutas en paralelo (pocas solicitudes)
+  await Promise.all(sel.c.map(async k => {
+    const r = await ruta(k.p); k.r = r;
+    const row = document.getElementById("row" + k.p.id);
+    row.querySelector(".auto").innerHTML = r ? `${r.aprox ? "~" : ""}${fmt(r.min)} min<br><span style="color:var(--text-secondary)">${fmt(r.km, 1)} km</span>` : "s/d";
+    const coords = r ? r.coords : [[k.p.lat, k.p.lon], HSP];
+    k.line = L.polyline(coords, { color: css("--series-2"), weight: 3, opacity: 0.85, dashArray: r ? null : "4 6" }).addTo(capaRutas)
+      .bindTooltip(`#${k.n} → HSP · ${r ? `${fmt(r.min)} min en auto, ${fmt(r.km, 1)} km` : "ruta no disponible (línea recta)"} · ~${k.p.travel} min en transporte público`, { sticky: true });
+  }));
+  const b = L.latLngBounds(slot.cands.map(k => [k.p.lat, k.p.lon]).concat([HSP]));
+  map.fitBounds(b.pad(0.25), { maxZoom: 14 });
+}
+
+function funnel(sel) {
+  const f = sel.st;
+  document.getElementById("funnel").innerHTML = [
+    [`En lista de espera (${slot.sub})`, f.lista],
+    ["Con WhatsApp y teléfono válido", f.contacto],
+    [`Alcanzan a llegar (responder y salir ${prepMin()} min + viaje + admisión ${P.bufferMin} min ≤ ${fmt(sel.rem)} min)`, f.llegan],
+    [sel.corto ? "Inscritos 'disponible con poco aviso' (aviso < 24 h)" : "Aviso ≥ 24 h: no exige inscripción", f.inscritos],
+  ].map(([l, v]) => `<div><span>${l}</span><b>${fmt(v)}</b></div>`).join("");
+  document.getElementById("kpiOferta").innerHTML = `
+    <div class="kpi"><div class="v">${sel.c.length}</div><div class="l">ofertas en la ola 1</div></div>
+    <div class="kpi"><div class="v">${pc(sel.pLleno)}</div><div class="l">prob. de llenado (ola 1)</div></div>
+    <div class="kpi"><div class="v">${fmt(sel.c.reduce((a, k) => a + k.p.travel, 0) / Math.max(1, sel.c.length))} min</div><div class="l">viaje medio de candidatos</div></div>`;
+}
+
+async function liberar() {
+  capaRutas.clearLayers(); capaCand.clearLayers();
+  document.getElementById("tbCand").innerHTML = ""; document.getElementById("cardRes").style.display = "none";
+  slot = { sub: document.getElementById("sub").value, leadH: +document.getElementById("lead").value, ofrecidos: new Set(), cands: [], ola: 0 };
+  sesion.liberadas++;
+  dibujarPoblacion();
+  const sel = seleccionar(0);
+  slot.sel0 = sel;
+  document.getElementById("cardFunnel").style.display = "";
+  funnel(sel);
+  document.getElementById("btnLiberar").disabled = true;
+  if (!sel.c.length) {
+    document.getElementById("cardRes").style.display = "";
+    document.getElementById("kpiRes").innerHTML = "";
+    document.getElementById("log").innerHTML = `<div class="bad">✗ Nadie en la lista puede llegar a tiempo con este aviso. Hora perdida.</div>`;
+    document.getElementById("btnLiberar").disabled = false; sesionKpi(); return;
+  }
+  await mostrarOla(sel);
+  document.getElementById("btnSim").disabled = false;
+}
+
+async function simularRespuestas() {
+  document.getElementById("btnSim").disabled = true;
+  const log = [], olaMin = P.olaHoras * 60;
+  let best = Infinity, ganador = null, msgs = 0, aceptaron = 0;
+  for (let w = 0; w < P.maxOlas; w++) {
+    const ts = w * olaMin;
+    if (best <= ts) break;
+    if (w > 0) {
+      slot.ola = w;
+      const sel = seleccionar(ts);
+      if (!sel.c.length) { log.push(`<div>Ola ${w + 1} (min ${ts}): no quedan candidatos que alcancen a llegar.</div>`); break; }
+      await mostrarOla(sel);
+    }
+    const ola = slot.cands.filter(k => k.ola === w);
+    let resp = 0, acep = 0;
+    for (const k of ola) {
+      msgs++;
+      if (Math.random() < k.pr) {
+        resp++;
+        const media = P.respMediaMin;
+        k.tResp = ts + -Math.log(1 - Math.random()) * media;
+        const rem = slot.leadH * 60 - k.tResp;
+        // Desde la oferta, el paciente necesita al menos prepMin() para responder y salir de casa
+        k.acepta = rem >= k.p.travel + P.bufferMin + Math.max(0, prepMin() - (k.tResp - ts)) && Math.random() < pAcc(k.p, rem, k.opt);
+        if (k.acepta) { acep++; aceptaron++; if (k.tResp < best) { best = k.tResp; ganador = k; } }
+        const row = document.getElementById("row" + k.p.id);
+        row.title = k.acepta ? `Aceptó a los ${fmt(k.tResp)} min` : `Respondió NO a los ${fmt(k.tResp)} min`;
+      }
+      pintarIcono(k.marker, k.tResp === undefined ? "#9c9c9c" : css("--series-2"));
+    }
+    log.push(`<div><b>Ola ${w + 1}</b> (min ${ts}): ${ola.length} ofertas → ${resp} respuestas, ${acep} aceptan${acep ? ` (primera a los ${fmt(Math.min(...ola.filter(k => k.acepta).map(k => k.tResp)))} min)` : ""}.</div>`);
+  }
+  sesion.mensajes += msgs;
+  for (const k of slot.cands) { if (k !== ganador && k.line) k.line.setStyle({ opacity: 0.25 }); }
+  let res;
+  if (ganador) {
+    ganador.win = true; ganador.p._asig = true; sesion.recuperadas++; sesion.minutos.push(best);
+    // Ruta del ganador: negra con borde blanco, para que se distinga sobre el área verde de cobertura
+    if (ganador.line) { L.polyline(ganador.line.getLatLngs(), { color: "#ffffff", weight: 11, opacity: 0.95, interactive: false }).addTo(capaRutas); ganador.line.setStyle({ color: "#161617", weight: 6, opacity: 1 }); ganador.line.bringToFront(); }
+    pintarIcono(ganador.marker, css("--good"));
+    document.getElementById("row" + ganador.p.id).classList.add("win");
+    const rem = slot.leadH * 60 - best;
+    log.push(`<div class="ok">✓ Hora asignada al paciente #${ganador.p.id} (${ganador.p.sector}). Se envía confirmación y aviso "ya fue tomada" a ${Math.max(0, aceptaron - 1)} persona(s) más que aceptaron.</div>`);
+    res = [[`${fmt(best)} min`, "liberación → asignación"], [msgs, "mensajes enviados"], [`${fmt(rem - ganador.p.travel - P.bufferMin)} min`, "holgura al llegar"],
+      [ganador.r ? `${fmt(ganador.r.min)} min` : "s/d", "ruta en auto (OSRM)"], [`${ganador.p.travel} min`, "transporte público (modelo)"], [ganador.r ? `${fmt(ganador.r.km, 1)} km` : "s/d", "distancia"]];
+    map.fitBounds(L.latLngBounds([[ganador.p.lat, ganador.p.lon], HSP]).pad(0.4), { maxZoom: 15 });
+  } else {
+    log.push(`<div class="bad">✗ Nadie aceptó en ${P.maxOlas} olas. La hora queda para la citación en bloque o se pierde.</div>`);
+    res = [["—", "sin asignación"], [msgs, "mensajes enviados"], [slot.cands.length, "pacientes contactados"]];
+  }
+  document.getElementById("cardRes").style.display = "";
+  document.getElementById("kpiRes").innerHTML = res.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  document.getElementById("log").innerHTML = log.join("");
+  document.getElementById("btnLiberar").disabled = false;
+  sesionKpi();
+}
+
+let REF = null;
+function sesionKpi() {
+  const m = sesion.minutos.slice().sort((a, b) => a - b);
+  document.getElementById("kpiSesion").innerHTML = `
+    <div class="kpi"><div class="v">${sesion.recuperadas}/${sesion.liberadas}</div><div class="l">horas recuperadas</div></div>
+    <div class="kpi"><div class="v">${m.length ? fmt(m[Math.floor(m.length / 2)]) + " min" : "–"}</div><div class="l">mediana hasta asignar</div></div>
+    <div class="kpi"><div class="v">${sesion.recuperadas ? fmt(sesion.mensajes / sesion.recuperadas, 1) : "–"}</div><div class="l">mensajes por hora recuperada</div></div>`;
+  const lead = +document.getElementById("lead").value;
+  if (REF) {
+    const k = lead < 24 ? "pct_lt24" : lead < 72 ? "pct_24_72" : "pct_gt72";
+    document.getElementById("compara").innerHTML = `Según la simulación (10 réplicas), una hora liberada con este aviso se recupera el <b>${pc(REF.S0[k].media)}</b> de las veces con el proceso actual por teléfono, frente al <b>${pc(REF.S2[k].media)}</b> con avisos + cercanía.`;
+  }
+}
+
+function actualizarLead() {
+  const h = +document.getElementById("lead").value;
+  document.getElementById("leadTxt").textContent = hm(h);
+  document.getElementById("leadHint").textContent = h < 24 ? "Aviso corto: solo se ofrece a quienes alcanzan a llegar y se inscribieron como 'disponible con poco aviso'." : "Aviso con margen: se ofrece a todos los que alcanzan a llegar, en orden de prioridad.";
+  sesionKpi();
+  capaCob.redraw(); infoCob();
+}
+document.getElementById("lead").oninput = actualizarLead;
+document.getElementById("modo").onchange = aplicarModo;
+document.getElementById("prep").oninput = () => { document.getElementById("prepTxt").textContent = prepMin() + " min"; capaCob.redraw(); infoCob(); };
+document.getElementById("sub").onchange = () => { dibujarPoblacion(); infoCob(); };
+document.getElementById("chkAll").onchange = dibujarPoblacion;
+document.getElementById("btnLiberar").onclick = liberar;
+document.getElementById("btnSim").onclick = simularRespuestas;
+actualizarLead(); cargarDatos();
+setTimeout(() => { const ex = correrExperimento(P, ESCENARIOS, 10); REF = ex.agregados; sesionKpi(); }, 50);
+</script>
+</body>
+</html>
